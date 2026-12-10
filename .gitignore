@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
+coverage
+backend/uploads/*
+!backend/uploads/.gitkeep
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
