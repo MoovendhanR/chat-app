@@ -2,26 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
-body{
-  background: linear-gradient(rgba(0,0,0,0.2),rgba(0,0,0,0.2)),url("/bg.jpeg");
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
+@layer base {
+  :root {
+    /* RGB channels so Tailwind can apply alpha: rgb(var(--x) / a) */
+    --bg: 246 247 251;
+    --surface: 255 255 255;
+    --surface-2: 241 243 249;
+    --border: 226 229 238;
+    --fg: 17 20 39;
+    --muted: 104 110 135;
+    --accent: 99 102 241; /* indigo-500 */
+    --accent-2: 139 92 246; /* violet-500 */
+    --accent-fg: 255 255 255;
+    --bubble: 236 238 246;
+    --success: 16 185 129;
+    --danger: 225 29 72;
+    --info: 59 130 246;
+    --ring: 99 102 241;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 11 12 20;
+    --surface: 19 21 33;
+    --surface-2: 27 30 46;
+    --border: 40 44 64;
+    --fg: 234 236 245;
+    --muted: 145 151 178;
+    --accent: 129 140 248; /* indigo-400 */
+    --accent-2: 167 139 250; /* violet-400 */
+    --accent-fg: 255 255 255;
+    --bubble: 32 35 54;
+    --success: 52 211 153;
+    --danger: 251 113 133;
+    --info: 96 165 250;
+    --ring: 129 140 248;
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.25);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--muted) / 0.35) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-/* dark mode looking scrollbar */
-::-webkit-scrollbar{
-  width: 8px;
-}
-
-::-webkit-scrollbar-track{
-  background:#555;
-}
-::-webkit-scrollbar-thumb{
-  background: #121212;
-  border-radius: 5px;
-}
-
-::-webkit-scrollbar-thumb:hover{
-  background: #242424;
+@layer components {
+  .bg-brand {
+    background-image: linear-gradient(135deg, rgb(var(--accent)) 0%, rgb(var(--accent-2)) 100%);
+  }
+  .text-brand {
+    background-image: linear-gradient(135deg, rgb(var(--accent)) 0%, rgb(var(--accent-2)) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .sr-only-focusable:not(:focus) {
+    @apply sr-only;
+  }
 }
