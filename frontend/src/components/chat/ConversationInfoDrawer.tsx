@@ -57,6 +57,7 @@ function GroupInfo({ conversation, me, title, onLeft }: { conversation: Conversa
   const [adding, setAdding] = useState(false);
   const [toAdd, setToAdd] = useState<PublicUser[]>([]);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   useEffect(() => setName(conversation.name ?? ''), [conversation.name]);
 
@@ -90,7 +91,10 @@ function GroupInfo({ conversation, me, title, onLeft }: { conversation: Conversa
 
   const remove = (u: PublicUser) =>
     removeMember.mutate(u._id, {
-      onSuccess: () => toast.success(`Removed ${u.fullName}`),
+      onSuccess: () => {
+        setConfirmRemoveId(null);
+        toast.success(`Removed ${u.fullName}`);
+      },
       onError: (err) => toast.error(errorMessage(err)),
     });
 
@@ -205,11 +209,28 @@ function GroupInfo({ conversation, me, title, onLeft }: { conversation: Conversa
                   <span className="block truncate text-xs text-muted">@{u.username}</span>
                 </span>
                 {memberIsAdmin && <Badge variant="neutral">Admin</Badge>}
-                {isAdmin && !isMe && (
+                {isAdmin && !isMe && confirmRemoveId === u._id && (
+                  <span className="flex items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmRemoveId(null)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => remove(u)}
+                      loading={removeMember.isPending}
+                      aria-label={`Confirm removing ${u.fullName}`}
+                      autoFocus
+                    >
+                      Remove
+                    </Button>
+                  </span>
+                )}
+                {isAdmin && !isMe && confirmRemoveId !== u._id && (
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    onClick={() => remove(u)}
+                    onClick={() => setConfirmRemoveId(u._id)}
                     disabled={removeMember.isPending}
                     aria-label={`Remove ${u.fullName}`}
                     title={`Remove ${u.fullName}`}
