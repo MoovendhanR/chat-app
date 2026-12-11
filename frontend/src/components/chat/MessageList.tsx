@@ -30,6 +30,9 @@ export const MessageList = memo(function MessageList({ conversation, onRetry, on
   // Scroll geometry as of the previous commit, used to restore position / decide on auto-scroll.
   const snapshot = useRef({ scrollHeight: 0, scrollTop: 0, clientHeight: 0 });
   const edges = useRef<{ first?: string; last?: string }>({});
+  // Whether the view should follow new content. Growing content (an image finishing loading) can fire
+  // a scroll event that looks like "far from the bottom", so only an upward scroll unpins the view.
+  const pinned = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
   const [newCount, setNewCount] = useState(0);
   const [lightbox, setLightbox] = useState<Attachment | null>(null);
@@ -55,6 +58,7 @@ export const MessageList = memo(function MessageList({ conversation, onRetry, on
 
     if (!prev.last && last) {
       el.scrollTop = el.scrollHeight; // initial load
+      pinned.current = true;
     } else if (first !== prev.first && last?._id === prev.last) {
       el.scrollTop = snapshot.current.scrollTop + (el.scrollHeight - snapshot.current.scrollHeight);
     } else if (last && last._id !== prev.last) {
@@ -63,8 +67,9 @@ export const MessageList = memo(function MessageList({ conversation, onRetry, on
       const isOwn = last.sender._id === me._id;
       // An optimistic message resolving to its server id is not "new".
       const replacedOwn = isOwn && !!prev.last?.startsWith('temp-') && !last._id.startsWith('temp-');
-      if (wasNearBottom || (isOwn && !replacedOwn)) {
+      if (wasNearBottom || pinned.current || (isOwn && !replacedOwn)) {
         el.scrollTop = el.scrollHeight;
+        pinned.current = true;
         setNewCount(0);
       } else if (!isOwn && !replacedOwn) {
         setNewCount((n) => n + 1);
@@ -93,17 +98,19 @@ export const MessageList = memo(function MessageList({ conversation, onRetry, on
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, isPending]);
 
   const onScroll = () => {
+    const prevTop = snapshot.current.scrollTop;
     takeSnapshot();
     const s = snapshot.current;
     const near = s.scrollHeight - s.scrollTop - s.clientHeight < NEAR_BOTTOM_PX;
+    if (near) pinned.current = true;
+    else if (s.scrollTop < prevTop) pinned.current = false;
     setAtBottom(near);
     if (near) setNewCount(0);
   };
 
-  // Images change height after load: keep the view pinned if we were at the bottom.
+  // Images change height after load: keep following the bottom if the view was pinned there.
   const onMediaLoad = useCallback(() => {
-    const s = snapshot.current;
-    if (s.scrollHeight - s.scrollTop - s.clientHeight < NEAR_BOTTOM_PX) scrollToBottom();
+    if (pinned.current) scrollToBottom();
     takeSnapshot();
   }, [scrollToBottom]);
 

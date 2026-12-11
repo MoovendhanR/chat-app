@@ -33,7 +33,7 @@ export function UserPicker({ selected, onChange, excludeIds = [], label = 'Add p
                 type="button"
                 onClick={() => toggle(u)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 py-1 pl-1 pr-2 text-xs font-medium text-accent transition hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                aria-label={`Remove ${u.fullName}`}
+                aria-label={`Unselect ${u.fullName}`}
               >
                 <Avatar name={u.fullName} src={u.avatarUrl} size="xs" />
                 {u.fullName}
