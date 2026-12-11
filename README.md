@@ -2,7 +2,7 @@
 
 **A real-time chat app for teams and friends: direct and group chats, live typing and read receipts, file sharing and optional AI helpers.**
 
-[![CI](https://github.com/MoovendhanR/chat-app/actions/workflows/ci.yml/badge.svg?branch=revamp)](https://github.com/MoovendhanR/chat-app/actions/workflows/ci.yml)
+[![CI](https://github.com/MoovendhanR/chat-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MoovendhanR/chat-app/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=black)
 ![Node.js](https://img.shields.io/badge/Node.js-22-5fa04e?logo=nodedotjs&logoColor=white)
