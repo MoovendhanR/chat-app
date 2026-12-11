@@ -9,9 +9,9 @@ const username = z
 
 export const signupSchema = z
   .object({
-    fullName: z.string().trim().min(1, 'Full name is required').max(50),
+    fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(50),
     username,
-    password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+    password: z.string().min(8, 'Password must be at least 8 characters').max(128),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {

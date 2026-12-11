@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Info, Sparkles } from 'lucide-react';
+import { Avatar, Button } from '@/components/ui';
+import { useCurrentUser } from '@/hooks/useAuth';
+import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
+import { formatLastSeen, getConversationTitle, getOtherParticipant, typingLabel } from '@/lib/format';
+import { ConversationInfoDrawer } from './ConversationInfoDrawer';
+import { SummaryModal } from './SummaryModal';
+import type { Conversation } from '@/types';
+
+export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversation; aiEnabled: boolean }) {
+  const me = useCurrentUser();
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const isGroup = conversation.type === 'group';
+  const other = isGroup ? undefined : getOtherParticipant(conversation, me._id);
+  const online = useRealtimeStore((s) => s.online);
+  const lastSeenMap = useRealtimeStore((s) => s.lastSeen);
+  const typingIds = useTypingUsers(conversation._id);
+  const title = getConversationTitle(conversation, me._id);
+  const typing = typingLabel(conversation, typingIds);
+
+  let status: string;
+  if (isGroup) {
+    const count = conversation.participants.length;
+    const onlineCount = conversation.participants.filter((p) => p._id !== me._id && online.has(p._id)).length;
+    status = `${count} member${count === 1 ? '' : 's'}${onlineCount > 0 ? ` · ${onlineCount} online` : ''}`;
+  } else if (other && online.has(other._id)) {
+    status = 'Online';
+  } else {
+    status = formatLastSeen(other ? lastSeenMap[other._id] ?? other.lastSeen : undefined);
+  }
+
+  return (
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-2 backdrop-blur sm:px-4">
+      <Link
+        to="/"
+        className="rounded-lg p-2 text-muted transition hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+        aria-label="Back to conversations"
+      >
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+      </Link>
+      <button
+        type="button"
+        onClick={() => setInfoOpen(true)}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        aria-label={`${title} — view details`}
+      >
+        <Avatar
+          name={title}
+          src={isGroup ? undefined : other?.avatarUrl}
+          group={isGroup}
+          online={isGroup ? undefined : !!other && online.has(other._id)}
+        />
+        <span className="min-w-0">
+          <span className="block truncate text-[15px] font-semibold">{title}</span>
+          <span className={typing ? 'block truncate text-xs font-medium text-accent' : 'block truncate text-xs text-muted'} aria-live="polite">
+            {typing ?? status}
+          </span>
+        </span>
+      </button>
+      <div className="flex items-center gap-1">
+        {aiEnabled && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSummaryOpen(true)}
+            leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+            aria-label="Summarize conversation"
+          >
+            <span className="hidden sm:inline">Summarize</span>
+          </Button>
+        )}
+        <Button variant="ghost" size="icon-sm" onClick={() => setInfoOpen(true)} aria-label="Conversation info" title="Conversation info">
+          <Info className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <ConversationInfoDrawer conversation={conversation} open={infoOpen} onClose={() => setInfoOpen(false)} />
+      {aiEnabled && <SummaryModal conversationId={conversation._id} open={summaryOpen} onClose={() => setSummaryOpen(false)} />}
+    </header>
+  );
+}
