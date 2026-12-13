@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import mongoose from 'mongoose';
 import multer from 'multer';
-import { ZodError } from 'zod';
+import { ZodError, flattenError } from 'zod';
 import type { ApiErrorBody } from '../types/api.js';
 import { HttpError } from '../utils/HttpError.js';
 
@@ -16,7 +16,7 @@ function toHttpError(err: unknown): HttpError {
   if (err instanceof ZodError) {
     const first = err.issues[0];
     const message = first ? `${first.path.join('.') || 'input'}: ${first.message}` : 'Invalid input';
-    return new HttpError(400, 'VALIDATION_ERROR', message, err.flatten());
+    return new HttpError(400, 'VALIDATION_ERROR', message, flattenError(err));
   }
 
   if (err instanceof multer.MulterError) {

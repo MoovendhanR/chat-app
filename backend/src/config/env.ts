@@ -17,7 +17,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(5000),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-  CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  CLIENT_URL: z.url().default('http://localhost:5173'),
   S3_BUCKET: optionalString,
   AWS_REGION: optionalString,
   AWS_ACCESS_KEY_ID: optionalString,
@@ -25,7 +25,7 @@ const envSchema = z.object({
   AI_API_KEY: optionalString,
   AI_BASE_URL: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    z.string().url().optional(),
+    z.url().optional(),
   ),
   AI_MODEL: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
