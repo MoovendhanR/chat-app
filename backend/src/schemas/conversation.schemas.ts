@@ -20,7 +20,7 @@ export const addMembersSchema = z.object({
 export const memberParams = z.object({ id: objectId, userId: objectId });
 
 export const listMessagesSchema = z.object({
-  before: z.string().datetime({ offset: true, message: 'before must be an ISO date' }).optional(),
+  before: z.iso.datetime({ offset: true, error: 'before must be an ISO date' }).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(30),
 });
 
@@ -37,7 +37,7 @@ export const sendMessageSchema = z
     attachments: z.array(attachmentSchema).max(10).optional().default([]),
   })
   .refine((data) => data.text.length > 0 || data.attachments.length > 0, {
-    message: 'A message needs text or at least one attachment',
+    error: 'A message needs text or at least one attachment',
     path: ['text'],
   });
 
