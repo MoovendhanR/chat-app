@@ -49,6 +49,16 @@ function once<T>(socket: Socket, event: string, timeoutMs = 5000): Promise<T> {
   });
 }
 
+function emitAck<T>(socket: Socket, event: string, payload: unknown, timeoutMs = 5000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timed out waiting for "${event}" acknowledgement`)), timeoutMs);
+    socket.emit(event, payload, (result: T) => {
+      clearTimeout(timer);
+      resolve(result);
+    });
+  });
+}
+
 describe('socket.io', () => {
   it('rejects a handshake without a valid jwt cookie', async () => {
     const anonymous = client();
@@ -84,5 +94,68 @@ describe('socket.io', () => {
     const read = once<{ conversationId: string; userId: string }>(socket, 'message:read');
     await ana.agent.post(`/api/conversations/${created.body._id}/read`).expect(204);
     expect(await read).toMatchObject({ conversationId: created.body._id, userId: ana.user._id });
+  });
+
+  it('supports direct audio call signaling and rejects non-members and group conversations', async () => {
+    const ana = await signup('ana');
+    const ravi = await signup('ravi');
+    const sam = await signup('sam');
+    const anaSocket = client(ana.cookie);
+    const raviSocket = client(ravi.cookie);
+    const samSocket = client(sam.cookie);
+
+    await Promise.all([
+      once<{ onlineUserIds: string[] }>(anaSocket, 'presence:snapshot'),
+      once<{ onlineUserIds: string[] }>(raviSocket, 'presence:snapshot'),
+      once<{ onlineUserIds: string[] }>(samSocket, 'presence:snapshot'),
+    ]);
+
+    const direct = await ana.agent.post('/api/conversations/direct').send({ userId: ravi.user._id }).expect(201);
+    const incoming = once<{ callId: string; conversationId: string; caller: { _id: string } }>(raviSocket, 'voice:incoming');
+    const started = await emitAck<
+      | { ok: true; callId: string; peer: { _id: string } }
+      | { ok: false; code: string }
+    >(anaSocket, 'voice:call:start', { conversationId: direct.body._id });
+
+    if (!started.ok) throw new Error(`Expected call to start, received ${started.code}`);
+    expect(started.peer._id).toBe(ravi.user._id);
+    expect(await incoming).toMatchObject({
+      callId: started.callId,
+      conversationId: direct.body._id,
+      caller: { _id: ana.user._id },
+    });
+
+    const acceptedEvent = once<{ callId: string }>(anaSocket, 'voice:accepted');
+    const accepted = await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:accept', { callId: started.callId });
+    expect(accepted.ok).toBe(true);
+    expect(await acceptedEvent).toEqual({ callId: started.callId });
+
+    const relayedOffer = once<{ callId: string; description: { type: string; sdp: string } }>(raviSocket, 'voice:offer');
+    anaSocket.emit('voice:offer', {
+      callId: started.callId,
+      description: { type: 'offer', sdp: 'test-offer-sdp' },
+    });
+    expect(await relayedOffer).toEqual({
+      callId: started.callId,
+      description: { type: 'offer', sdp: 'test-offer-sdp' },
+    });
+
+    const forbidden = await emitAck<{ ok: boolean; code?: string }>(samSocket, 'voice:call:start', {
+      conversationId: direct.body._id,
+    });
+    expect(forbidden).toEqual({ ok: false, code: 'FORBIDDEN' });
+
+    const group = await ana.agent
+      .post('/api/conversations/group')
+      .send({ name: 'Group', memberIds: [ravi.user._id, sam.user._id] })
+      .expect(201);
+    const notDirect = await emitAck<{ ok: boolean; code?: string }>(samSocket, 'voice:call:start', {
+      conversationId: group.body._id,
+    });
+    expect(notDirect).toEqual({ ok: false, code: 'NOT_DIRECT' });
+
+    const ended = once<{ callId: string; reason: string }>(anaSocket, 'voice:ended');
+    await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:hangup', { callId: started.callId });
+    expect(await ended).toEqual({ callId: started.callId, reason: 'ended' });
   });
 });

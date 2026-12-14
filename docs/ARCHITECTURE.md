@@ -92,6 +92,22 @@ the handshake with the `jwt` cookie. On connect the server joins the socket to `
 | server → client | `message:read` | `{ conversationId, userId, readAt }` |
 | server → client | `typing` | `{ conversationId, userId, isTyping: boolean }` |
 | client → server | `typing` | `{ conversationId, isTyping: boolean }` |
+| server → client | `voice:incoming` | `{ callId, conversationId, caller: PublicUser }` |
+| server → client | `voice:accepted` | `{ callId }` |
+| server → client | `voice:offer`, `voice:answer` | `{ callId, description: { type, sdp } }` |
+| server → client | `voice:ice` | `{ callId, candidate }` |
+| server → client | `voice:ended` | `{ callId, reason }` |
+| server → client | `voice:error` | `{ callId?, code }` |
+| client → server | `voice:call:start` | `{ conversationId }` + acknowledgement |
+| client → server | `voice:call:accept`, `voice:call:reject`, `voice:call:cancel`, `voice:call:hangup` | `{ callId }` + acknowledgement |
+| client → server | `voice:offer`, `voice:answer` | `{ callId, description: { type, sdp } }` |
+| client → server | `voice:ice` | `{ callId, candidate }` |
+
+Audio calls are one-to-one and require both users to be online. Call signaling state is
+ephemeral and held in backend memory; audio travels peer-to-peer using WebRTC. The current
+MVP uses public STUN servers only, so calls may not connect on restrictive NATs or firewalls;
+a TURN service is needed for reliable connectivity across those networks. Video and group
+calls are not supported.
 
 ## Security rules
 

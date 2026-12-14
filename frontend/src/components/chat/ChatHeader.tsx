@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Info, Sparkles } from 'lucide-react';
+import { ArrowLeft, Info, Phone, Sparkles } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
 import { formatLastSeen, getConversationTitle, getOtherParticipant, typingLabel } from '@/lib/format';
 import { ConversationInfoDrawer } from './ConversationInfoDrawer';
 import { SummaryModal } from './SummaryModal';
+import { useVoiceCall } from '@/providers/voiceCallContext';
 import type { Conversation } from '@/types';
 
 export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversation; aiEnabled: boolean }) {
@@ -18,6 +19,7 @@ export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversa
   const online = useRealtimeStore((s) => s.online);
   const lastSeenMap = useRealtimeStore((s) => s.lastSeen);
   const typingIds = useTypingUsers(conversation._id);
+  const { call, startCall } = useVoiceCall();
   const title = getConversationTitle(conversation, me._id);
   const typing = typingLabel(conversation, typingIds);
 
@@ -61,6 +63,18 @@ export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversa
         </span>
       </button>
       <div className="flex items-center gap-1">
+        {other && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void startCall(conversation._id)}
+            disabled={call.phase !== 'idle'}
+            aria-label={`Start audio call with ${other.fullName}`}
+            title="Start audio call"
+          >
+            <Phone className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
         {aiEnabled && (
           <Button
             variant="ghost"

@@ -44,6 +44,36 @@ export type ApiErrorBody = { error: { code: string; message: string; details?: u
 
 export type MessagesPage = { messages: ClientMessage[]; nextCursor: string | null };
 
+export type VoiceCallErrorCode =
+  | 'INVALID_REQUEST'
+  | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'NOT_DIRECT'
+  | 'OFFLINE'
+  | 'BUSY'
+  | 'INVALID_STATE'
+  | 'SERVER_ERROR';
+
+export type VoiceCallActionResult = { ok: true } | { ok: false; code: VoiceCallErrorCode };
+export type VoiceCallStartResult =
+  | { ok: true; callId: string; peer: PublicUser }
+  | { ok: false; code: VoiceCallErrorCode };
+export type VoiceCallEndReason =
+  | 'rejected'
+  | 'cancelled'
+  | 'no-answer'
+  | 'ended'
+  | 'disconnected'
+  | 'answered-elsewhere';
+
+export type VoiceCallDescription = { type: 'offer' | 'answer'; sdp: string };
+export type VoiceIceCandidate = {
+  candidate: string;
+  sdpMid?: string | null;
+  sdpMLineIndex?: number | null;
+  usernameFragment?: string;
+};
+
 // ---- Request bodies ----
 export type LoginBody = { username: string; password: string };
 export type SignupBody = { fullName: string; username: string; password: string; confirmPassword: string };
@@ -59,8 +89,23 @@ export type ServerToClientEvents = {
   'conversation:removed': (p: { conversationId: string }) => void;
   'message:read': (p: { conversationId: string; userId: string; readAt: string }) => void;
   typing: (p: { conversationId: string; userId: string; isTyping: boolean }) => void;
+  'voice:incoming': (p: { callId: string; conversationId: string; caller: PublicUser }) => void;
+  'voice:accepted': (p: { callId: string }) => void;
+  'voice:offer': (p: { callId: string; description: VoiceCallDescription }) => void;
+  'voice:answer': (p: { callId: string; description: VoiceCallDescription }) => void;
+  'voice:ice': (p: { callId: string; candidate: VoiceIceCandidate }) => void;
+  'voice:ended': (p: { callId: string; reason: VoiceCallEndReason }) => void;
+  'voice:error': (p: { callId?: string; code: VoiceCallErrorCode }) => void;
 };
 
 export type ClientToServerEvents = {
   typing: (p: { conversationId: string; isTyping: boolean }) => void;
+  'voice:call:start': (p: { conversationId: string }, ack: (result: VoiceCallStartResult) => void) => void;
+  'voice:call:accept': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
+  'voice:call:reject': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
+  'voice:call:cancel': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
+  'voice:call:hangup': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
+  'voice:offer': (p: { callId: string; description: VoiceCallDescription }) => void;
+  'voice:answer': (p: { callId: string; description: VoiceCallDescription }) => void;
+  'voice:ice': (p: { callId: string; candidate: VoiceIceCandidate }) => void;
 };
