@@ -8,6 +8,7 @@ import { objectId } from '../schemas/common.schemas.js';
 import { AUTH_COOKIE, readCookie, verifyToken } from '../utils/token.js';
 import { attachIo, conversationRoom, userRoom } from './emitter.js';
 import { PresenceTracker } from './presence.js';
+import { VoiceCallRegistry } from './voiceCalls.js';
 
 type SocketData = { userId: string };
 type AppSocket = Socket & { data: SocketData };
@@ -20,6 +21,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
     cors: isProduction ? undefined : { origin: env.CLIENT_URL, credentials: true },
   });
   const presence = new PresenceTracker();
+  const voiceCalls = new VoiceCallRegistry(io, presence);
 
   // Handshake auth: the same httpOnly `jwt` cookie the REST API uses.
   io.use(async (socket, next) => {
@@ -39,6 +41,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
   io.on('connection', async (rawSocket) => {
     const socket = rawSocket as AppSocket;
     const { userId } = socket.data;
+    voiceCalls.register(socket, userId);
 
     // Register handlers first so nothing sent during the async setup is dropped.
     socket.on('typing', (payload: unknown) => {
