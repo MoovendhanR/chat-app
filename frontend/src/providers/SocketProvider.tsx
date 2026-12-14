@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getSocket, disconnectSocket, type RelaySocket } from '@/lib/socket';
 import { SocketContext } from './socketContext';
+import { VoiceCallProvider } from './VoiceCallProvider';
 import { qk } from '@/lib/queryKeys';
 import {
   appendMessage,
@@ -113,5 +114,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     };
   }, [me._id, qc]);
 
-  return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
+  return (
+    <SocketContext.Provider value={socket}>
+      <VoiceCallProvider>{children}</VoiceCallProvider>
+    </SocketContext.Provider>
+  );
 }
