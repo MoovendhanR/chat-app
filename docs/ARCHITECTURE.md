@@ -104,10 +104,11 @@ the handshake with the `jwt` cookie. On connect the server joins the socket to `
 | client → server | `voice:ice` | `{ callId, candidate }` |
 
 Audio calls are one-to-one and require both users to be online. Call signaling state is
-ephemeral and held in backend memory; audio travels peer-to-peer using WebRTC. The current
-MVP uses public STUN servers only, so calls may not connect on restrictive NATs or firewalls;
-a TURN service is needed for reliable connectivity across those networks. Video and group
-calls are not supported.
+ephemeral and held in backend memory; audio travels peer-to-peer using WebRTC. Declined and
+unanswered calls are also saved as system messages in the direct chat, so both participants
+can see the call activity later. The current MVP uses public STUN servers only, so calls may
+not connect on restrictive NATs or firewalls; a TURN service is needed for reliable
+connectivity across those networks. Video and group calls are not supported.
 
 ## Security rules
 
