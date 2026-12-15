@@ -342,8 +342,9 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       const current = callRef.current;
       if (current.phase === 'idle' || current.callId !== callId) return;
       if (reason === 'rejected') toast('The call was declined.');
-      else if (reason === 'no-answer') toast('No answer.');
-      else if (reason === 'disconnected') toast('The other person disconnected.');
+      else if (reason === 'no-answer') {
+        toast(current.phase === 'incoming' ? 'Missed call.' : 'No answer.');
+      } else if (reason === 'disconnected') toast('The other person disconnected.');
       resetCall(callId);
     };
     const onError = ({ code }: { code: VoiceCallErrorCode }) => toast.error(errorText(code));
