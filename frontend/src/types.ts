@@ -102,6 +102,7 @@ export type ClientToServerEvents = {
   typing: (p: { conversationId: string; isTyping: boolean }) => void;
   'voice:call:start': (p: { conversationId: string }, ack: (result: VoiceCallStartResult) => void) => void;
   'voice:call:accept': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
+  'voice:call:active': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
   'voice:call:reject': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
   'voice:call:cancel': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
   'voice:call:hangup': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;

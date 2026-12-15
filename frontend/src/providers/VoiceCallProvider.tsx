@@ -21,7 +21,12 @@ const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
 
-type CallActionEvent = 'voice:call:accept' | 'voice:call:reject' | 'voice:call:cancel' | 'voice:call:hangup';
+type CallActionEvent =
+  | 'voice:call:accept'
+  | 'voice:call:active'
+  | 'voice:call:reject'
+  | 'voice:call:cancel'
+  | 'voice:call:hangup';
 
 function withAck<T>(emit: (ack: (result: T) => void) => void): Promise<T | null> {
   return new Promise((resolve) => {
@@ -133,6 +138,12 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         if (current.phase === 'idle' || current.callId !== callId) return;
         if (peerConnection.connectionState === 'connected' && current.phase !== 'active') {
           updateCall({ ...current, phase: 'active', startedAt: Date.now() });
+          void emitAction(socket, 'voice:call:active', callId).then((result) => {
+            if (!result?.ok) {
+              console.error('Failed to record active voice call:', result ? errorText(result.code) : 'Acknowledgement timed out');
+              toast.error('The call duration could not be recorded.');
+            }
+          });
         } else if (peerConnection.connectionState === 'failed') {
           toast.error('The audio connection failed.');
           if (socket.connected) socket.emit('voice:call:hangup', { callId }, () => {});
