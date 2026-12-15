@@ -2,7 +2,7 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'socket.io';
 import { io as connect, type Socket } from 'socket.io-client';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { closeSocketServer, createSocketServer } from '../src/socket/index.js';
 import type { ConversationDTO, MessageDTO } from '../src/types/api.js';
 import { app, signup, useTestDatabase } from './helpers.js';
@@ -157,5 +157,76 @@ describe('socket.io', () => {
     const ended = once<{ callId: string; reason: string }>(anaSocket, 'voice:ended');
     await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:hangup', { callId: started.callId });
     expect(await ended).toEqual({ callId: started.callId, reason: 'ended' });
+
+    const nextIncoming = once<{ callId: string }>(raviSocket, 'voice:incoming');
+    const nextCall = await emitAck<
+      | { ok: true; callId: string; peer: { _id: string } }
+      | { ok: false; code: string }
+    >(anaSocket, 'voice:call:start', { conversationId: direct.body._id });
+    if (!nextCall.ok) throw new Error(`Expected call to start, received ${nextCall.code}`);
+    expect(await nextIncoming).toMatchObject({ callId: nextCall.callId });
+
+    const callerActivity = once<{ message: { type: string; text: string; sender: { _id: string } } }>(anaSocket, 'message:new');
+    const calleeActivity = once<{ message: { type: string; text: string; sender: { _id: string } } }>(raviSocket, 'message:new');
+    const declined = once<{ callId: string; reason: string }>(anaSocket, 'voice:ended');
+    expect(await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:reject', { callId: nextCall.callId })).toEqual({
+      ok: true,
+    });
+    expect(await declined).toEqual({ callId: nextCall.callId, reason: 'rejected' });
+
+    const expectedActivity = { type: 'system', text: 'Voice call declined', sender: { _id: ravi.user._id } };
+    expect((await callerActivity).message).toMatchObject(expectedActivity);
+    expect((await calleeActivity).message).toMatchObject(expectedActivity);
+  });
+
+  it('records unanswered calls as missed-call activity in the chat', async () => {
+    const ana = await signup('ana');
+    const ravi = await signup('ravi');
+    const anaSocket = client(ana.cookie);
+    const raviSocket = client(ravi.cookie);
+
+    await Promise.all([
+      once<{ onlineUserIds: string[] }>(anaSocket, 'presence:snapshot'),
+      once<{ onlineUserIds: string[] }>(raviSocket, 'presence:snapshot'),
+    ]);
+
+    const direct = await ana.agent.post('/api/conversations/direct').send({ userId: ravi.user._id }).expect(201);
+    vi.useFakeTimers();
+    try {
+      const incoming = once<{ callId: string }>(raviSocket, 'voice:incoming', 31_000);
+      const started = await emitAck<
+        | { ok: true; callId: string; peer: { _id: string } }
+        | { ok: false; code: string }
+      >(anaSocket, 'voice:call:start', { conversationId: direct.body._id });
+      if (!started.ok) throw new Error(`Expected call to start, received ${started.code}`);
+      expect(await incoming).toMatchObject({ callId: started.callId });
+
+      const callerEnded = once<{ callId: string; reason: string }>(anaSocket, 'voice:ended', 31_000);
+      const calleeEnded = once<{ callId: string; reason: string }>(raviSocket, 'voice:ended', 31_000);
+      const callerActivity = once<{ message: { type: string; text: string; sender: { _id: string } } }>(
+        anaSocket,
+        'message:new',
+        31_000,
+      );
+      const calleeActivity = once<{ message: { type: string; text: string; sender: { _id: string } } }>(
+        raviSocket,
+        'message:new',
+        31_000,
+      );
+
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(await callerEnded).toEqual({ callId: started.callId, reason: 'no-answer' });
+      expect(await calleeEnded).toEqual({ callId: started.callId, reason: 'no-answer' });
+      const expectedActivity = { type: 'system', text: 'Missed voice call', sender: { _id: ana.user._id } };
+      expect((await callerActivity).message).toMatchObject(expectedActivity);
+      expect((await calleeActivity).message).toMatchObject(expectedActivity);
+      const history = await ana.agent.get(`/api/conversations/${direct.body._id}/messages`).expect(200);
+      expect(history.body.messages.find((message: { text: string }) => message.text === expectedActivity.text)).toMatchObject(
+        expectedActivity,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

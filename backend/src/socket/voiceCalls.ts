@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { Conversation } from '../models/conversation.model.js';
 import { PUBLIC_USER_FIELDS, User } from '../models/user.model.js';
 import { objectId } from '../schemas/common.schemas.js';
-import { toPublicUser } from '../services/serializers.js';
+import { createSystemMessage } from '../services/message.service.js';
+import { toPublicUser, type UserShape } from '../services/serializers.js';
 import { userRoom } from './emitter.js';
 import type { PresenceTracker } from './presence.js';
 
@@ -48,6 +49,8 @@ type CallSession = {
   conversationId: string;
   callerId: string;
   calleeId: string;
+  caller: UserShape;
+  callee: UserShape;
   callerSocketId: string;
   calleeSocketId?: string;
   accepted: boolean;
@@ -142,6 +145,8 @@ export class VoiceCallRegistry {
         conversationId: String(conversation._id),
         callerId: userId,
         calleeId,
+        caller,
+        callee,
         callerSocketId: socket.id,
         accepted: false,
       };
@@ -288,6 +293,13 @@ export class VoiceCallRegistry {
     this.calls.delete(call.callId);
     if (this.activeByUser.get(call.callerId) === call.callId) this.activeByUser.delete(call.callerId);
     if (this.activeByUser.get(call.calleeId) === call.callId) this.activeByUser.delete(call.calleeId);
+    if (reason === 'rejected' || reason === 'no-answer') {
+      const sender = reason === 'rejected' ? call.callee : call.caller;
+      const text = reason === 'rejected' ? 'Voice call declined' : 'Missed voice call';
+      void createSystemMessage(call.conversationId, sender, text).catch((error: unknown) => {
+        console.error('Failed to record voice call activity:', error);
+      });
+    }
     this.io.to(userRoom(call.callerId)).emit('voice:ended', { callId: call.callId, reason });
     this.io.to(userRoom(call.calleeId)).emit('voice:ended', { callId: call.callId, reason });
   }
