@@ -9,6 +9,8 @@
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socketdotio&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47a248?logo=mongodb&logoColor=white)
 
+[Live demo](https://relay-chat-q4o7.onrender.com/)
+
 ![Relay group chat in dark mode, with a typing indicator, an image and a PDF](docs/screenshots/chat-dark.png)
 
 ## Features
