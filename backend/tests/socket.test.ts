@@ -140,6 +140,25 @@ describe('socket.io', () => {
       description: { type: 'offer', sdp: 'test-offer-sdp' },
     });
 
+    expect(await emitAck<{ ok: boolean }>(anaSocket, 'voice:call:active', { callId: started.callId })).toEqual({
+      ok: true,
+    });
+    await new Promise<void>((resolve) => setTimeout(resolve, 1_100));
+    expect(await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:active', { callId: started.callId })).toEqual({
+      ok: true,
+    });
+
+    const durationCallerActivity = once<{ message: { type: string; text: string } }>(anaSocket, 'message:new');
+    const durationCalleeActivity = once<{ message: { type: string; text: string } }>(raviSocket, 'message:new');
+    const ended = once<{ callId: string; reason: string }>(anaSocket, 'voice:ended');
+    await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:hangup', { callId: started.callId });
+    expect(await ended).toEqual({ callId: started.callId, reason: 'ended' });
+    const callerMessage = (await durationCallerActivity).message;
+    expect(callerMessage.type).toBe('system');
+    expect(callerMessage.text).toMatch(/^Voice call · 00:\d{2}$/);
+    expect(Number(callerMessage.text.slice(-2))).toBeGreaterThan(0);
+    expect((await durationCalleeActivity).message.text).toBe(callerMessage.text);
+
     const forbidden = await emitAck<{ ok: boolean; code?: string }>(samSocket, 'voice:call:start', {
       conversationId: direct.body._id,
     });
@@ -153,10 +172,6 @@ describe('socket.io', () => {
       conversationId: group.body._id,
     });
     expect(notDirect).toEqual({ ok: false, code: 'NOT_DIRECT' });
-
-    const ended = once<{ callId: string; reason: string }>(anaSocket, 'voice:ended');
-    await emitAck<{ ok: boolean }>(raviSocket, 'voice:call:hangup', { callId: started.callId });
-    expect(await ended).toEqual({ callId: started.callId, reason: 'ended' });
 
     const nextIncoming = once<{ callId: string }>(raviSocket, 'voice:incoming');
     const nextCall = await emitAck<

@@ -99,7 +99,7 @@ the handshake with the `jwt` cookie. On connect the server joins the socket to `
 | server → client | `voice:ended` | `{ callId, reason }` |
 | server → client | `voice:error` | `{ callId?, code }` |
 | client → server | `voice:call:start` | `{ conversationId }` + acknowledgement |
-| client → server | `voice:call:accept`, `voice:call:reject`, `voice:call:cancel`, `voice:call:hangup` | `{ callId }` + acknowledgement |
+| client → server | `voice:call:accept`, `voice:call:active`, `voice:call:reject`, `voice:call:cancel`, `voice:call:hangup` | `{ callId }` + acknowledgement |
 | client → server | `voice:offer`, `voice:answer` | `{ callId, description: { type, sdp } }` |
 | client → server | `voice:ice` | `{ callId, candidate }` |
 

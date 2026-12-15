@@ -54,8 +54,17 @@ type CallSession = {
   callerSocketId: string;
   calleeSocketId?: string;
   accepted: boolean;
+  connectedAt?: number;
   timer?: ReturnType<typeof setTimeout>;
 };
+
+function formatCallDuration(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const time = [minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
+  return hours > 0 ? `${String(hours).padStart(2, '0')}:${time}` : time;
+}
 
 export class VoiceCallRegistry {
   private readonly calls = new Map<string, CallSession>();
@@ -72,6 +81,9 @@ export class VoiceCallRegistry {
     });
     socket.on('voice:call:accept', (payload: unknown, ack?: ActionAck) => {
       this.accept(socket, userId, payload, ack);
+    });
+    socket.on('voice:call:active', (payload: unknown, ack?: ActionAck) => {
+      this.markActive(socket, userId, payload, ack);
     });
     socket.on('voice:call:reject', (payload: unknown, ack?: ActionAck) => {
       this.endRingingCall(socket, userId, payload, 'callee', 'rejected', ack);
@@ -192,6 +204,25 @@ export class VoiceCallRegistry {
     this.reply(socket, ack, { ok: true });
   }
 
+  private markActive(socket: Socket, userId: string, payload: unknown, ack?: ActionAck): void {
+    const parsed = callIdSchema.safeParse(payload);
+    if (!parsed.success) {
+      this.reply(socket, ack, { ok: false, code: 'INVALID_REQUEST' });
+      return;
+    }
+
+    const call = this.calls.get(parsed.data.callId);
+    const isCaller = call?.callerId === userId && call.callerSocketId === socket.id;
+    const isCallee = call?.calleeId === userId && call.calleeSocketId === socket.id;
+    if (!call || !call.accepted || (!isCaller && !isCallee)) {
+      this.reply(socket, ack, { ok: false, code: 'INVALID_STATE' });
+      return;
+    }
+
+    call.connectedAt ??= Date.now();
+    this.reply(socket, ack, { ok: true });
+  }
+
   private endRingingCall(
     socket: Socket,
     userId: string,
@@ -293,9 +324,15 @@ export class VoiceCallRegistry {
     this.calls.delete(call.callId);
     if (this.activeByUser.get(call.callerId) === call.callId) this.activeByUser.delete(call.callerId);
     if (this.activeByUser.get(call.calleeId) === call.callId) this.activeByUser.delete(call.calleeId);
-    if (reason === 'rejected' || reason === 'no-answer') {
+    const connectedAt = call.connectedAt;
+    const connectedCallEnded = connectedAt !== undefined && (reason === 'ended' || reason === 'disconnected');
+    if (connectedCallEnded || reason === 'rejected' || reason === 'no-answer') {
       const sender = reason === 'rejected' ? call.callee : call.caller;
-      const text = reason === 'rejected' ? 'Voice call declined' : 'Missed voice call';
+      const text = connectedCallEnded
+        ? `Voice call · ${formatCallDuration(Math.floor(Math.max(0, Date.now() - connectedAt) / 1000))}`
+        : reason === 'rejected'
+          ? 'Voice call declined'
+          : 'Missed voice call';
       void createSystemMessage(call.conversationId, sender, text).catch((error: unknown) => {
         console.error('Failed to record voice call activity:', error);
       });
