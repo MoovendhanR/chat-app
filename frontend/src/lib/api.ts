@@ -1,6 +1,7 @@
 import type {
   ApiErrorBody,
   Attachment,
+  CallHistoryPage,
   Conversation,
   LoginBody,
   Message,
@@ -179,6 +180,11 @@ export const api = {
     request<PublicUser[]>(`/users?search=${encodeURIComponent(search)}`, { signal }),
 
   conversations: () => request<Conversation[]>('/conversations'),
+  callHistory: (search: string, before?: string | null, limit = 30) => {
+    const qs = new URLSearchParams({ search, limit: String(limit) });
+    if (before) qs.set('before', before);
+    return request<CallHistoryPage>(`/conversations/calls?${qs.toString()}`);
+  },
   openDirect: (userId: string) => request<Conversation>('/conversations/direct', { method: 'POST', body: { userId } }),
   createGroup: (name: string, memberIds: string[]) =>
     request<Conversation>('/conversations/group', { method: 'POST', body: { name, memberIds } }),

@@ -1,13 +1,16 @@
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Sidebar } from '@/components/sidebar/Sidebar';
 import { ChatPane } from '@/components/chat/ChatPane';
 import { EmptyState } from '@/components/ui';
+import { CallsPage } from '@/pages/CallsPage';
 
 export function ChatShell() {
   const { conversationId } = useParams();
+  const { pathname } = useLocation();
   const hasChat = !!conversationId;
+  const isCalls = pathname === '/calls';
 
   return (
     <div className="flex h-full overflow-hidden bg-bg">
@@ -21,11 +24,19 @@ export function ChatShell() {
           hasChat ? 'hidden' : 'flex',
         )}
       >
-        <Sidebar activeId={conversationId} />
+        {isCalls ? <CallsPage /> : <Sidebar activeId={conversationId} />}
       </div>
       <main id="chat-main" className={cn('h-full min-w-0 flex-1', hasChat ? 'flex' : 'hidden md:flex')}>
         {conversationId ? (
           <ChatPane key={conversationId} conversationId={conversationId} />
+        ) : isCalls ? (
+          <div className="flex flex-1 items-center justify-center">
+            <EmptyState
+              icon={<MessagesSquare className="h-7 w-7" />}
+              title="Your call history"
+              description="Choose a recent call to open the conversation, or start a new call from the list."
+            />
+          </div>
         ) : (
           <div className="flex flex-1 items-center justify-center">
             <EmptyState
