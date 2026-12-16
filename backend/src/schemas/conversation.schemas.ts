@@ -24,6 +24,12 @@ export const listMessagesSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(30),
 });
 
+export const listCallsSchema = z.object({
+  before: z.iso.datetime({ offset: true, error: 'before must be an ISO date' }).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(30),
+  search: z.string().trim().max(100).default(''),
+});
+
 const attachmentSchema = z.object({
   url: fileUrl,
   name: z.string().trim().min(1).max(255),
@@ -43,4 +49,5 @@ export const sendMessageSchema = z
 
 export type GroupConversationInput = z.infer<typeof groupConversationSchema>;
 export type ListMessagesQuery = z.infer<typeof listMessagesSchema>;
+export type ListCallsQuery = z.infer<typeof listCallsSchema>;
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;

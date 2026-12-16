@@ -22,6 +22,16 @@ export type MessageDTO = {
   createdAt: string;
 };
 
+export type CallHistoryDTO = {
+  id: string;
+  conversationId: string;
+  peer: PublicUser;
+  direction: 'incoming' | 'outgoing';
+  status: 'completed' | 'missed' | 'declined';
+  duration?: string;
+  createdAt: string;
+};
+
 export type ConversationDTO = {
   _id: string;
   type: 'direct' | 'group';
