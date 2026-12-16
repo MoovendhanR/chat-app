@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import * as calls from '../controllers/call.controller.js';
 import * as conversations from '../controllers/conversation.controller.js';
 import * as messages from '../controllers/message.controller.js';
 import { protectRoute } from '../middleware/protectRoute.js';
@@ -8,6 +9,7 @@ import {
   addMembersSchema,
   directConversationSchema,
   groupConversationSchema,
+  listCallsSchema,
   listMessagesSchema,
   memberParams,
   renameConversationSchema,
@@ -19,6 +21,7 @@ const router = Router();
 
 router.use(protectRoute);
 
+router.get('/calls', validate({ query: listCallsSchema }), asyncHandler(calls.list));
 router.get('/', asyncHandler(conversations.list));
 router.post('/direct', validate({ body: directConversationSchema }), asyncHandler(conversations.createDirect));
 router.post('/group', validate({ body: groupConversationSchema }), asyncHandler(conversations.createGroup));

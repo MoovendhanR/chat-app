@@ -13,6 +13,7 @@ export function App() {
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<ChatShell />} />
+        <Route path="/calls" element={<ChatShell />} />
         <Route path="/c/:conversationId" element={<ChatShell />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

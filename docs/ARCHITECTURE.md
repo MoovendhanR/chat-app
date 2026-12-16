@@ -41,6 +41,8 @@ type PublicUser = { _id: string; fullName: string; username: string; avatarUrl?:
 type Attachment = { url: string; name: string; mimeType: string; size: number };
 type Message = { _id: string; conversationId: string; sender: PublicUser; text: string; attachments: Attachment[];
                  readBy: string[]; type: "text" | "system"; createdAt: string };
+type CallHistoryEntry = { id: string; conversationId: string; peer: PublicUser; direction: "incoming" | "outgoing";
+                          status: "completed" | "missed" | "declined"; duration?: string; createdAt: string };
 type Conversation = { _id: string; type: "direct" | "group"; name?: string; participants: PublicUser[]; admins: string[];
                       lastMessage?: Message; unreadCount: number; updatedAt: string };
 type ApiError = { error: { code: string; message: string; details?: unknown } };
@@ -61,6 +63,7 @@ Errors always use `ApiError` with a matching HTTP status (400 validation, 401 un
 | `PATCH /users/me` | `{ fullName?, bio?, avatarUrl? }` | `PublicUser` |
 | `GET /users` | `?search=` (matches fullName/username, max 20, excludes me) | `PublicUser[]` |
 | `GET /conversations` | | `Conversation[]` (most recent first) |
+| `GET /conversations/calls` | `?search=&before=<ISO date>&limit=30` (max 50) | `{ calls: CallHistoryEntry[], nextCursor: string \| null }` |
 | `POST /conversations/direct` | `{ userId }` | `Conversation` (existing or new) |
 | `POST /conversations/group` | `{ name, memberIds: string[] }` (≥ 2 others) | `201 Conversation` |
 | `PATCH /conversations/:id` | `{ name }` (group admin) | `Conversation` |
@@ -104,11 +107,11 @@ the handshake with the `jwt` cookie. On connect the server joins the socket to `
 | client → server | `voice:ice` | `{ callId, candidate }` |
 
 Audio calls are one-to-one and require both users to be online. Call signaling state is
-ephemeral and held in backend memory; audio travels peer-to-peer using WebRTC. Declined and
-unanswered calls are also saved as system messages in the direct chat, so both participants
-can see the call activity later. The current MVP uses public STUN servers only, so calls may
-not connect on restrictive NATs or firewalls; a TURN service is needed for reliable
-connectivity across those networks. Video and group calls are not supported.
+ephemeral and held in backend memory; audio travels peer-to-peer using WebRTC. Call outcomes
+are saved as system messages in the direct chat, so both participants can see the activity
+there and in the paginated call history endpoint. The current MVP uses public STUN servers
+only, so calls may not connect on restrictive NATs or firewalls; a TURN service is needed for
+reliable connectivity across those networks. Video and group calls are not supported.
 
 ## Security rules
 

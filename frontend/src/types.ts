@@ -44,6 +44,18 @@ export type ApiErrorBody = { error: { code: string; message: string; details?: u
 
 export type MessagesPage = { messages: ClientMessage[]; nextCursor: string | null };
 
+export type CallHistoryEntry = {
+  id: string;
+  conversationId: string;
+  peer: PublicUser;
+  direction: 'incoming' | 'outgoing';
+  status: 'completed' | 'missed' | 'declined';
+  duration?: string;
+  createdAt: string;
+};
+
+export type CallHistoryPage = { calls: CallHistoryEntry[]; nextCursor: string | null };
+
 export type VoiceCallErrorCode =
   | 'INVALID_REQUEST'
   | 'NOT_FOUND'
