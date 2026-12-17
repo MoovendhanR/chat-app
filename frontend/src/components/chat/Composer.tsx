@@ -1,16 +1,18 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { FileText, ImageIcon, Paperclip, SendHorizontal, X } from 'lucide-react';
+import { FileText, ImageIcon, Laugh, Paperclip, SendHorizontal, Sticker, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui';
 import { uploadFile, errorMessage } from '@/lib/api';
 import { ACCEPTED_UPLOADS, MAX_MESSAGE_LENGTH, MAX_UPLOAD_BYTES, TYPING_IDLE_MS, TYPING_THROTTLE_MS } from '@/lib/constants';
 import { formatFileSize } from '@/lib/format';
+import { STICKERS, stickerToken } from '@/lib/stickers';
 import { useSocket } from '@/providers/socketContext';
 import type { Attachment } from '@/types';
 
 const MAX_FILES = 5;
 const MAX_TEXTAREA_PX = 180;
+const EMOJIS = ['😀', '😂', '🥰', '😍', '😎', '🤔', '👍', '👏', '🎉', '❤️', '🔥', '✨'];
 
 type PendingUpload = {
   id: string;
@@ -69,6 +71,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
+  const [picker, setPicker] = useState<'emoji' | 'sticker' | null>(null);
   const uploadsRef = useRef(uploads);
   uploadsRef.current = uploads;
   const { ping, stop } = useTypingEmitter(conversationId);
@@ -146,6 +149,27 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     textareaRef.current?.focus();
   };
 
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const next = `${value.slice(0, start)}${emoji}${value.slice(end)}`;
+    onChange(next);
+    setPicker(null);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + emoji.length, start + emoji.length);
+    });
+  };
+
+  const sendSticker = (id: (typeof STICKERS)[number]['id']) => {
+    onSend(stickerToken(id), []);
+    onChange('');
+    setPicker(null);
+    stop();
+    textareaRef.current?.focus();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -216,7 +240,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         </ul>
       )}
 
-      <div className="flex items-end gap-2 rounded-2xl border border-border bg-surface p-1.5 shadow-soft transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
+      <div className="relative flex items-end gap-2 rounded-2xl border border-border bg-surface p-1.5 shadow-soft transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
         <input
           ref={fileRef}
           type="file"
@@ -243,6 +267,26 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           ) : (
             <Paperclip className="h-5 w-5" aria-hidden="true" />
           )}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setPicker((current) => (current === 'emoji' ? null : 'emoji'))}
+          aria-label="Choose emoji"
+          aria-expanded={picker === 'emoji'}
+          title="Emoji"
+        >
+          <Laugh className="h-5 w-5" aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setPicker((current) => (current === 'sticker' ? null : 'sticker'))}
+          aria-label="Choose sticker"
+          aria-expanded={picker === 'sticker'}
+          title="Sticker"
+        >
+          <Sticker className="h-5 w-5" aria-hidden="true" />
         </Button>
         <label htmlFor={`composer-${conversationId}`} className="sr-only">
           Message
@@ -273,6 +317,44 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         <Button type="submit" size="icon" disabled={!canSend} loading={sending} aria-label="Send message" title="Send (Enter)">
           {!sending && <SendHorizontal className="h-5 w-5" aria-hidden="true" />}
         </Button>
+        {picker && (
+          <div
+            className="absolute bottom-[calc(100%+0.5rem)] left-0 z-20 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-3 shadow-pop animate-pop-in"
+            role="dialog"
+            aria-label={picker === 'emoji' ? 'Emoji picker' : 'Sticker picker'}
+          >
+            {picker === 'emoji' ? (
+              <div className="grid grid-cols-6 gap-1">
+                {EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => insertEmoji(emoji)}
+                    className="flex h-10 items-center justify-center rounded-lg text-xl hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    aria-label={`Insert ${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                {STICKERS.map((sticker) => (
+                  <button
+                    key={sticker.id}
+                    type="button"
+                    onClick={() => sendSticker(sticker.id)}
+                    className="flex flex-col items-center gap-1 rounded-xl p-2 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    aria-label={`Send ${sticker.label} sticker`}
+                  >
+                    <span className="text-4xl" aria-hidden="true">{sticker.emoji}</span>
+                    <span className="text-xs text-muted">{sticker.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className="mt-1 flex justify-between px-2 text-[11px] text-muted">
         <span className="hidden sm:inline">

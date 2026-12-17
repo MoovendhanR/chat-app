@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui';
 import { formatFileSize, formatMessageTime, isImage } from '@/lib/format';
 import { isReadByAllOthers, type TimelineItem } from '@/lib/timeline';
 import { linkify } from '@/lib/linkify';
+import { parseSticker } from '@/lib/stickers';
 import type { Attachment, ClientMessage } from '@/types';
 
 type Props = {
@@ -39,6 +40,7 @@ export const MessageBubble = memo(function MessageBubble({
   const images = message.attachments.filter((a) => isImage(a.mimeType));
   const files = message.attachments.filter((a) => !isImage(a.mimeType));
   const hasText = message.text.trim().length > 0;
+  const sticker = parseSticker(message.text);
   const showAvatarColumn = isGroup && !isOwn;
 
   return (
@@ -113,7 +115,11 @@ export const MessageBubble = memo(function MessageBubble({
           )}
 
           <div className={cn('flex flex-wrap items-end gap-x-2 px-3', hasText ? 'py-1.5' : 'pb-1.5 pt-0.5')}>
-            {hasText && (
+            {sticker ? (
+              <span className="flex min-h-24 min-w-24 items-center justify-center text-7xl" role="img" aria-label={`${sticker.label} sticker`}>
+                {sticker.emoji}
+              </span>
+            ) : hasText && (
               <p className="min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                 {linkify(message.text, cn('underline underline-offset-2', isOwn ? 'text-white' : 'text-accent'))}
               </p>
