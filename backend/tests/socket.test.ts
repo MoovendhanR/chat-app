@@ -173,13 +173,13 @@ describe('socket.io', () => {
     });
     expect(notDirect).toEqual({ ok: false, code: 'NOT_DIRECT' });
 
-    const nextIncoming = once<{ callId: string }>(raviSocket, 'voice:incoming');
+    const nextIncoming = once<{ callId: string; kind: string }>(raviSocket, 'voice:incoming');
     const nextCall = await emitAck<
       | { ok: true; callId: string; peer: { _id: string } }
       | { ok: false; code: string }
-    >(anaSocket, 'voice:call:start', { conversationId: direct.body._id });
+    >(anaSocket, 'voice:call:start', { conversationId: direct.body._id, kind: 'video' });
     if (!nextCall.ok) throw new Error(`Expected call to start, received ${nextCall.code}`);
-    expect(await nextIncoming).toMatchObject({ callId: nextCall.callId });
+    expect(await nextIncoming).toMatchObject({ callId: nextCall.callId, kind: 'video' });
 
     const callerActivity = once<{ message: { type: string; text: string; sender: { _id: string } } }>(anaSocket, 'message:new');
     const calleeActivity = once<{ message: { type: string; text: string; sender: { _id: string } } }>(raviSocket, 'message:new');
@@ -189,7 +189,7 @@ describe('socket.io', () => {
     });
     expect(await declined).toEqual({ callId: nextCall.callId, reason: 'rejected' });
 
-    const expectedActivity = { type: 'system', text: 'Voice call declined', sender: { _id: ravi.user._id } };
+    const expectedActivity = { type: 'system', text: 'Video call declined', sender: { _id: ravi.user._id } };
     expect((await callerActivity).message).toMatchObject(expectedActivity);
     expect((await calleeActivity).message).toMatchObject(expectedActivity);
   });
