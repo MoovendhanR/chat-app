@@ -15,11 +15,22 @@ type CallHistoryMessage = {
   createdAt: Date;
 };
 
-function callStatus(text: string): { status: 'completed' | 'missed' | 'declined'; duration?: string } | null {
-  if (text === 'Missed voice call') return { status: 'missed' };
-  if (text === 'Voice call declined') return { status: 'declined' };
-  const completed = /^Voice call · ((?:\d{2}:)?\d{2}:\d{2})$/.exec(text);
-  return completed ? { status: 'completed', duration: completed[1] } : null;
+function callStatus(text: string): {
+  status: 'completed' | 'missed' | 'declined';
+  duration?: string;
+  kind: 'audio' | 'video';
+} | null {
+  const kind =
+    text.startsWith('Video call') || text === 'Video call declined' || text === 'Missed video call'
+      ? 'video'
+      : text.startsWith('Voice call') || text === 'Voice call declined' || text === 'Missed voice call'
+        ? 'audio'
+        : null;
+  if (!kind) return null;
+  if (text === `Missed ${kind === 'video' ? 'video' : 'voice'} call`) return { status: 'missed', kind };
+  if (text === `${kind === 'video' ? 'Video' : 'Voice'} call declined`) return { status: 'declined', kind };
+  const completed = new RegExp(`^${kind === 'video' ? 'Video' : 'Voice'} call · ((?:\\d{2}:)?\\d{2}:\\d{2})$`).exec(text);
+  return completed ? { status: 'completed', duration: completed[1], kind } : null;
 }
 
 export async function list(req: Request, res: Response) {
@@ -55,7 +66,14 @@ export async function list(req: Request, res: Response) {
   const filter: Record<string, unknown> = {
     conversationId: { $in: matchingConversationIds },
     type: 'system',
-    $or: [{ text: /^Voice call · / }, { text: 'Voice call declined' }, { text: 'Missed voice call' }],
+    $or: [
+      { text: /^Voice call · / },
+      { text: /^Video call · / },
+      { text: 'Voice call declined' },
+      { text: 'Video call declined' },
+      { text: 'Missed voice call' },
+      { text: 'Missed video call' },
+    ],
   };
   if (before) filter.createdAt = { $lt: new Date(before) };
 

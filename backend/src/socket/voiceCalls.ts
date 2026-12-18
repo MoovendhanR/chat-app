@@ -11,7 +11,10 @@ import type { PresenceTracker } from './presence.js';
 
 const RING_TIMEOUT_MS = 30_000;
 
-const startSchema = z.object({ conversationId: objectId });
+const startSchema = z.object({
+  conversationId: objectId,
+  kind: z.enum(['audio', 'video']).default('audio'),
+});
 const callIdSchema = z.object({ callId: z.string().uuid() });
 const descriptionSchema = z.object({
   callId: z.string().uuid(),
@@ -54,6 +57,7 @@ type CallSession = {
   callerSocketId: string;
   calleeSocketId?: string;
   accepted: boolean;
+  kind: 'audio' | 'video';
   connectedAt?: number;
   timer?: ReturnType<typeof setTimeout>;
 };
@@ -161,6 +165,7 @@ export class VoiceCallRegistry {
         callee,
         callerSocketId: socket.id,
         accepted: false,
+        kind: parsed.data.kind,
       };
       call.timer = setTimeout(() => this.finish(call, 'no-answer'), RING_TIMEOUT_MS);
       call.timer.unref?.();
@@ -173,6 +178,7 @@ export class VoiceCallRegistry {
         callId: call.callId,
         conversationId: call.conversationId,
         caller: toPublicUser(caller),
+        kind: call.kind,
       });
     } catch (error) {
       console.error('Failed to start voice call:', error);
@@ -328,11 +334,12 @@ export class VoiceCallRegistry {
     const connectedCallEnded = connectedAt !== undefined && (reason === 'ended' || reason === 'disconnected');
     if (connectedCallEnded || reason === 'rejected' || reason === 'no-answer') {
       const sender = reason === 'rejected' ? call.callee : call.caller;
+      const callLabel = call.kind === 'video' ? 'Video call' : 'Voice call';
       const text = connectedCallEnded
-        ? `Voice call · ${formatCallDuration(Math.floor(Math.max(0, Date.now() - connectedAt) / 1000))}`
+        ? `${callLabel} · ${formatCallDuration(Math.floor(Math.max(0, Date.now() - connectedAt) / 1000))}`
         : reason === 'rejected'
-          ? 'Voice call declined'
-          : 'Missed voice call';
+          ? `${callLabel} declined`
+          : `Missed ${call.kind === 'video' ? 'video' : 'voice'} call`;
       void createSystemMessage(call.conversationId, sender, text).catch((error: unknown) => {
         console.error('Failed to record voice call activity:', error);
       });
