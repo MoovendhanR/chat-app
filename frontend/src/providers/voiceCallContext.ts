@@ -6,6 +6,7 @@ type VoiceCallIdentity = {
   conversationId: string;
   peer: PublicUser;
   muted: boolean;
+  kind: 'audio' | 'video';
 };
 
 export type VoiceCallState =
@@ -16,12 +17,15 @@ export type VoiceCallState =
 export type VoiceCallContextValue = {
   call: VoiceCallState;
   remoteStream: MediaStream | null;
-  startCall: (conversationId: string) => Promise<void>;
+  localStream: MediaStream | null;
+  cameraEnabled: boolean;
+  startCall: (conversationId: string, kind?: 'audio' | 'video') => Promise<void>;
   acceptCall: () => Promise<void>;
   rejectCall: () => void;
   cancelCall: () => void;
   hangup: () => void;
   toggleMute: () => void;
+  toggleVideo: () => void;
 };
 
 export const VoiceCallContext = createContext<VoiceCallContextValue | null>(null);

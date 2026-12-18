@@ -111,7 +111,7 @@ ephemeral and held in backend memory; audio travels peer-to-peer using WebRTC. C
 are saved as system messages in the direct chat, so both participants can see the activity
 there and in the paginated call history endpoint. The current MVP uses public STUN servers
 only, so calls may not connect on restrictive NATs or firewalls; a TURN service is needed for
-reliable connectivity across those networks. Video and group calls are not supported.
+reliable connectivity across those networks. Direct audio and video calls are supported; group calls are not.
 
 ## Security rules
 

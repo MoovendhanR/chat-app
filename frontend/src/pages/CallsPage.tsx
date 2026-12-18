@@ -14,6 +14,7 @@ import {
   Search,
   Star,
   UserRoundPlus,
+  Video,
 } from 'lucide-react';
 import { Avatar, Button, EmptyState, Input, Modal, Spinner } from '@/components/ui';
 import { UserPicker } from '@/components/sidebar/UserPicker';
@@ -130,6 +131,7 @@ function CallRow({
   const detail = entry.status === 'completed' ? entry.duration : entry.status;
   const label = `${direction}${detail ? ` · ${detail === 'missed' ? 'Missed' : detail === 'declined' ? 'Declined' : detail}` : ''}`;
   const DirectionIcon = entry.status === 'missed' ? PhoneMissed : entry.direction === 'outgoing' ? PhoneOutgoing : PhoneIncoming;
+  const CallIcon = entry.kind === 'video' ? Video : Phone;
 
   return (
     <li className="group flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-surface-2">
@@ -138,6 +140,7 @@ function CallRow({
         <span className="block truncate text-[15px] font-medium text-fg">{entry.peer.fullName}</span>
         <span className={`mt-0.5 flex items-center gap-1 text-sm ${entry.status === 'missed' ? 'text-danger' : 'text-muted'}`}>
           <DirectionIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {entry.kind === 'video' && <Video className="h-3.5 w-3.5 shrink-0" aria-label="Video call" />}
           <span className="truncate">{label}</span>
         </span>
       </Link>
@@ -151,7 +154,7 @@ function CallRow({
         aria-label={`Call ${entry.peer.fullName}`}
         title={`Call ${entry.peer.fullName}`}
       >
-        <Phone className="h-4 w-4" aria-hidden="true" />
+        <CallIcon className="h-4 w-4" aria-hidden="true" />
       </Button>
     </li>
   );

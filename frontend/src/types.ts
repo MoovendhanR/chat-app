@@ -51,6 +51,7 @@ export type CallHistoryEntry = {
   direction: 'incoming' | 'outgoing';
   status: 'completed' | 'missed' | 'declined';
   duration?: string;
+  kind: 'audio' | 'video';
   createdAt: string;
 };
 
@@ -79,6 +80,7 @@ export type VoiceCallEndReason =
   | 'answered-elsewhere';
 
 export type VoiceCallDescription = { type: 'offer' | 'answer'; sdp: string };
+export type VoiceCallKind = 'audio' | 'video';
 export type VoiceIceCandidate = {
   candidate: string;
   sdpMid?: string | null;
@@ -101,7 +103,7 @@ export type ServerToClientEvents = {
   'conversation:removed': (p: { conversationId: string }) => void;
   'message:read': (p: { conversationId: string; userId: string; readAt: string }) => void;
   typing: (p: { conversationId: string; userId: string; isTyping: boolean }) => void;
-  'voice:incoming': (p: { callId: string; conversationId: string; caller: PublicUser }) => void;
+  'voice:incoming': (p: { callId: string; conversationId: string; caller: PublicUser; kind: VoiceCallKind }) => void;
   'voice:accepted': (p: { callId: string }) => void;
   'voice:offer': (p: { callId: string; description: VoiceCallDescription }) => void;
   'voice:answer': (p: { callId: string; description: VoiceCallDescription }) => void;
@@ -112,7 +114,7 @@ export type ServerToClientEvents = {
 
 export type ClientToServerEvents = {
   typing: (p: { conversationId: string; isTyping: boolean }) => void;
-  'voice:call:start': (p: { conversationId: string }, ack: (result: VoiceCallStartResult) => void) => void;
+  'voice:call:start': (p: { conversationId: string; kind: VoiceCallKind }, ack: (result: VoiceCallStartResult) => void) => void;
   'voice:call:accept': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
   'voice:call:active': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;
   'voice:call:reject': (p: { callId: string }, ack: (result: VoiceCallActionResult) => void) => void;

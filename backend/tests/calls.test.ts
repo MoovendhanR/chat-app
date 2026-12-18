@@ -33,16 +33,18 @@ describe('call history', () => {
     await recordCall(anaRavi, ana.user._id, 'Voice call · 03:12', new Date(now - 3000));
     await recordCall(anaRavi, ravi.user._id, 'Missed voice call', new Date(now - 2000));
     await recordCall(anaRavi, ravi.user._id, 'Voice call declined', new Date(now - 1000));
+    await recordCall(anaRavi, ravi.user._id, 'Video call · 01:05', new Date(now - 500));
     await recordCall(anaEve, ana.user._id, 'Voice call · 00:25', new Date(now));
     await recordCall(anaEve, eve.user._id, 'Eve added someone', new Date(now + 1000));
 
     const response = await ana.agent.get('/api/conversations/calls').expect(200);
-    expect(response.body.calls).toHaveLength(4);
+    expect(response.body.calls).toHaveLength(5);
     expect(response.body.calls).toMatchObject([
       { peer: { username: 'eve' }, direction: 'outgoing', status: 'completed', duration: '00:25' },
+      { peer: { username: 'ravi' }, direction: 'incoming', status: 'completed', duration: '01:05', kind: 'video' },
       { peer: { username: 'ravi' }, direction: 'outgoing', status: 'declined' },
       { peer: { username: 'ravi' }, direction: 'incoming', status: 'missed' },
-      { peer: { username: 'ravi' }, direction: 'outgoing', status: 'completed', duration: '03:12' },
+      { peer: { username: 'ravi' }, direction: 'outgoing', status: 'completed', duration: '03:12', kind: 'audio' },
     ]);
   });
 

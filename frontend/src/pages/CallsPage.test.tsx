@@ -21,12 +21,15 @@ function renderCallsPage() {
   const callContext: VoiceCallContextValue = {
     call: { phase: 'idle' },
     remoteStream: null,
+    localStream: null,
+    cameraEnabled: true,
     startCall: vi.fn(),
     acceptCall: vi.fn(),
     rejectCall: vi.fn(),
     cancelCall: vi.fn(),
     hangup: vi.fn(),
     toggleMute: vi.fn(),
+    toggleVideo: vi.fn(),
   };
 
   render(
@@ -56,6 +59,7 @@ describe('<CallsPage>', () => {
           direction: 'outgoing',
           status: 'completed',
           duration: '03:12',
+          kind: 'audio',
           createdAt: new Date().toISOString(),
         },
         {
@@ -64,6 +68,7 @@ describe('<CallsPage>', () => {
           peer: { _id: 'user-3', fullName: 'Eve User', username: 'eve', lastSeen: new Date().toISOString() },
           direction: 'incoming',
           status: 'missed',
+          kind: 'audio',
           createdAt: new Date().toISOString(),
         },
       ],
