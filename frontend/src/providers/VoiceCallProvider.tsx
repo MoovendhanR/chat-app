@@ -78,6 +78,8 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const socket = useSocket();
   const [call, setCall] = useState<VoiceCallState>(IDLE_CALL);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
   const callRef = useRef<VoiceCallState>(IDLE_CALL);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -101,6 +103,8 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     }
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
     localStreamRef.current = null;
+    setLocalStream(null);
+    setCameraEnabled(true);
     pendingCandidatesRef.current = [];
     setRemoteStream(null);
     updateCall(IDLE_CALL);
@@ -109,13 +113,19 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const createPeerConnection = useCallback(
     async (callId: string): Promise<RTCPeerConnection> => {
       if (!socket?.connected) throw new Error('Real-time connection is not ready. Please try again.');
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access is not available in this browser.');
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access is not available in this browser.');
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      const current = callRef.current;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: current.phase !== 'idle' && current.kind === 'video',
+      });
       localStreamRef.current = stream;
+      setLocalStream(stream);
+      setCameraEnabled(true);
       const peerConnection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
       peerConnectionRef.current = peerConnection;
-      stream.getAudioTracks().forEach((track) => peerConnection.addTrack(track, stream));
+      stream.getTracks().forEach((track) => peerConnection.addTrack(track, stream));
 
       peerConnection.onicecandidate = (event) => {
         if (event.candidate && socket.connected) {
@@ -145,7 +155,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
             }
           });
         } else if (peerConnection.connectionState === 'failed') {
-          toast.error('The audio connection failed.');
+          toast.error('The call connection failed.');
           if (socket.connected) socket.emit('voice:call:hangup', { callId }, () => {});
           resetCall(callId);
         }
@@ -184,7 +194,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   );
 
   const startCall = useCallback(
-    async (conversationId: string) => {
+    async (conversationId: string, kind: 'audio' | 'video' = 'audio') => {
       if (!socket?.connected) {
         toast.error('Real-time connection is not ready. Please try again.');
         return;
@@ -194,12 +204,12 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
-        toast.error('Audio calls are not supported in this browser.');
+        toast.error(`${kind === 'video' ? 'Video' : 'Audio'} calls are not supported in this browser.`);
         return;
       }
 
       const result = await withAck<VoiceCallStartResult>((ack) =>
-        socket.emit('voice:call:start', { conversationId }, ack),
+        socket.emit('voice:call:start', { conversationId, kind }, ack),
       );
       if (!result) {
         toast.error('The call request timed out. Please try again.');
@@ -215,6 +225,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         conversationId,
         peer: result.peer,
         muted: false,
+        kind,
       });
     },
     [socket, updateCall],
@@ -275,26 +286,49 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     updateCall({ ...current, muted });
   }, [updateCall]);
 
+  const toggleVideo = useCallback(() => {
+    const current = callRef.current;
+    if (current.phase !== 'active' || current.kind !== 'video') return;
+    const videoTrack = localStreamRef.current?.getVideoTracks()[0];
+    if (!videoTrack) return;
+    const enabled = !videoTrack.enabled;
+    videoTrack.enabled = enabled;
+    setCameraEnabled(enabled);
+  }, []);
+
   const value: VoiceCallContextValue = {
     call,
     remoteStream,
+    localStream,
+    cameraEnabled,
     startCall,
     acceptCall,
     rejectCall,
     cancelCall,
     hangup,
     toggleMute,
+    toggleVideo,
   };
 
   useEffect(() => {
     if (!socket) return;
 
-    const onIncoming = ({ callId, conversationId, caller }: { callId: string; conversationId: string; caller: PublicUser }) => {
+    const onIncoming = ({
+      callId,
+      conversationId,
+      caller,
+      kind,
+    }: {
+      callId: string;
+      conversationId: string;
+      caller: PublicUser;
+      kind: 'audio' | 'video';
+    }) => {
       if (callRef.current.phase !== 'idle') {
         void emitAction(socket, 'voice:call:reject', callId);
         return;
       }
-      updateCall({ phase: 'incoming', callId, conversationId, peer: caller, muted: false });
+      updateCall({ phase: 'incoming', callId, conversationId, peer: caller, muted: false, kind });
     };
     const onAccepted = ({ callId }: { callId: string }) => {
       const current = callRef.current;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Info, Phone, Sparkles } from 'lucide-react';
+import { ArrowLeft, Info, Phone, Sparkles, Video } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
@@ -64,16 +64,28 @@ export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversa
       </button>
       <div className="flex items-center gap-1">
         {other && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => void startCall(conversation._id)}
-            disabled={call.phase !== 'idle'}
-            aria-label={`Start audio call with ${other.fullName}`}
-            title="Start audio call"
-          >
-            <Phone className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => void startCall(conversation._id, 'audio')}
+              disabled={call.phase !== 'idle'}
+              aria-label={`Start audio call with ${other.fullName}`}
+              title="Start audio call"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => void startCall(conversation._id, 'video')}
+              disabled={call.phase !== 'idle'}
+              aria-label={`Start video call with ${other.fullName}`}
+              title="Start video call"
+            >
+              <Video className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </>
         )}
         {aiEnabled && (
           <Button
