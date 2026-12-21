@@ -3,8 +3,17 @@ import { useConversations } from '@/hooks/useConversations';
 import { Button, EmptyState, Skeleton } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { ConversationItem } from './ConversationItem';
+import { filterConversations, type ConversationFilter } from '@/lib/conversationFilters';
 
-export function ConversationList({ activeId, onNewGroup }: { activeId?: string; onNewGroup: () => void }) {
+type Props = {
+  activeId?: string;
+  filter: ConversationFilter;
+  favoriteIds: ReadonlySet<string>;
+  onToggleFavorite: (conversationId: string) => void;
+  onNewGroup: () => void;
+};
+
+export function ConversationList({ activeId, filter, favoriteIds, onToggleFavorite, onNewGroup }: Props) {
   const { data, isPending, isError, error, refetch } = useConversations();
 
   if (isPending) {
@@ -37,16 +46,26 @@ export function ConversationList({ activeId, onNewGroup }: { activeId?: string; 
     );
   }
 
-  if (data.length === 0) {
+  const conversations = filterConversations(data, filter, favoriteIds);
+
+  if (conversations.length === 0) {
+    const emptyText: readonly [string, string] =
+      filter === 'unread'
+        ? ['No unread conversations', 'You’re all caught up.']
+        : filter === 'favorites'
+          ? ['No favorites yet', 'Use the star on a conversation to add it here.']
+          : ['No conversations yet', 'Search for someone above to start chatting, or create a group.'];
     return (
       <EmptyState
         icon={<MessageCirclePlus className="h-6 w-6" />}
-        title="No conversations yet"
-        description="Search for someone above to start chatting, or create a group."
+        title={emptyText[0]}
+        description={emptyText[1]}
         action={
-          <Button size="sm" onClick={onNewGroup}>
-            New group
-          </Button>
+          filter === 'all' ? (
+            <Button size="sm" onClick={onNewGroup}>
+              New group
+            </Button>
+          ) : undefined
         }
       />
     );
@@ -55,9 +74,14 @@ export function ConversationList({ activeId, onNewGroup }: { activeId?: string; 
   return (
     <nav aria-label="Conversation list" className="px-2 pb-3">
       <ul className="space-y-0.5">
-        {data.map((c) => (
+        {conversations.map((c) => (
           <li key={c._id}>
-            <ConversationItem conversation={c} active={c._id === activeId} />
+            <ConversationItem
+              conversation={c}
+              active={c._id === activeId}
+              favorite={favoriteIds.has(c._id)}
+              onToggleFavorite={onToggleFavorite}
+            />
           </li>
         ))}
       </ul>
