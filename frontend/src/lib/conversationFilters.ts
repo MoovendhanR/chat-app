@@ -1,0 +1,22 @@
+import type { Conversation } from '@/types';
+
+export type ConversationFilter = 'all' | 'unread' | 'favorites';
+
+export function filterConversations(
+  conversations: Conversation[],
+  filter: ConversationFilter,
+  favoriteIds: ReadonlySet<string>,
+): Conversation[] {
+  if (filter === 'unread') return conversations.filter((conversation) => conversation.unreadCount > 0);
+  if (filter === 'favorites') return conversations.filter((conversation) => favoriteIds.has(conversation._id));
+  return conversations;
+}
+
+export function readFavoriteIds(storage: Pick<Storage, 'getItem'>, key: string): Set<string> {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(key) ?? '[]');
+    return new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
