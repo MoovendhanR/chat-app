@@ -4,6 +4,7 @@ import { useMessages } from '@/hooks/useMessages';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { buildTimeline } from '@/lib/timeline';
 import { errorMessage } from '@/lib/api';
+import { filterMessagesForSearch } from '@/lib/chatSearch';
 import { Badge, Button, EmptyState, Skeleton, Spinner } from '@/components/ui';
 import { MessageBubble } from './MessageBubble';
 import { Lightbox } from './Lightbox';
@@ -13,16 +14,21 @@ const NEAR_BOTTOM_PX = 120;
 
 type Props = {
   conversation: Conversation;
+  searchQuery: string;
   onRetry: (m: ClientMessage) => void;
   onDiscard: (m: ClientMessage) => void;
 };
 
-export const MessageList = memo(function MessageList({ conversation, onRetry, onDiscard }: Props) {
+export const MessageList = memo(function MessageList({ conversation, searchQuery, onRetry, onDiscard }: Props) {
   const me = useCurrentUser();
   const { messages, isPending, isError, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useMessages(
     conversation._id,
   );
-  const timeline = useMemo(() => buildTimeline(messages, me._id), [messages, me._id]);
+  const filteredMessages = useMemo(
+    () => filterMessagesForSearch(messages, searchQuery),
+    [messages, searchQuery],
+  );
+  const timeline = useMemo(() => buildTimeline(filteredMessages, me._id), [filteredMessages, me._id]);
   const participantIds = useMemo(() => conversation.participants.map((p) => p._id), [conversation.participants]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -165,12 +171,16 @@ export const MessageList = memo(function MessageList({ conversation, onRetry, on
           <p className="pb-4 pt-2 text-center text-xs text-muted">This is the beginning of the conversation.</p>
         )}
 
-        {messages.length === 0 ? (
+        {filteredMessages.length === 0 ? (
           <EmptyState
             className="h-full"
             icon={<MessagesSquare className="h-6 w-6" />}
-            title="No messages yet"
-            description="Say hello 👋 — your first message starts the conversation."
+            title={searchQuery.trim() ? 'No matching messages' : 'No messages yet'}
+            description={
+              searchQuery.trim()
+                ? `Nothing in this conversation matches “${searchQuery.trim()}”.`
+                : 'Say hello 👋 — your first message starts the conversation.'
+            }
           />
         ) : (
           <ol className="mx-auto flex max-w-3xl flex-col">

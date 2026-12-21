@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/sidebar/Sidebar';
 import { ChatPane } from '@/components/chat/ChatPane';
 import { EmptyState } from '@/components/ui';
 import { CallsPage } from '@/pages/CallsPage';
+import { DesktopNavigationRail } from '@/components/sidebar/DesktopNavigationRail';
 
 export function ChatShell() {
   const { conversationId } = useParams();
@@ -17,6 +18,7 @@ export function ChatShell() {
       <a href="#chat-main" className="sr-only-focusable fixed left-2 top-2 z-50 rounded-lg bg-surface px-3 py-2 text-sm shadow-pop">
         Skip to conversation
       </a>
+      <DesktopNavigationRail />
       {/* Below md only one pane is visible: the list, or the open chat. */}
       <div
         className={cn(

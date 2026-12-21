@@ -13,7 +13,7 @@ export function ProfileHeader() {
   const [editOpen, setEditOpen] = useState(false);
 
   return (
-    <header className="flex items-center gap-3 px-4 pb-3 pt-4">
+    <header className="flex items-center gap-3 px-4 pb-3 pt-4 md:hidden">
       <button
         type="button"
         onClick={() => setEditOpen(true)}

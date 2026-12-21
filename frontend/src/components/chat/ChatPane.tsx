@@ -27,6 +27,7 @@ export function ChatPane({ conversationId }: { conversationId: string }) {
   const aiEnabled = useAiStatus();
   const composerRef = useRef<ComposerHandle>(null);
   const [draft, setDraft] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const exists = !!conversation;
   const unread = conversation?.unreadCount ?? 0;
@@ -112,8 +113,13 @@ export function ChatPane({ conversationId }: { conversationId: string }) {
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-bg" aria-label="Conversation">
-      <ChatHeader conversation={conversation} aiEnabled={aiEnabled} />
-      <MessageList conversation={conversation} onRetry={retry} onDiscard={discard} />
+      <ChatHeader
+        conversation={conversation}
+        aiEnabled={aiEnabled}
+        searchQuery={searchQuery}
+        onSearchQuery={setSearchQuery}
+      />
+      <MessageList conversation={conversation} searchQuery={searchQuery} onRetry={retry} onDiscard={discard} />
       <div className="border-t border-border bg-surface/80 backdrop-blur">
         {aiEnabled && <SmartReplies conversationId={conversationId} onPick={fillDraft} />}
         <Composer
