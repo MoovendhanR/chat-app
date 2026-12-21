@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LogOut, MessageSquare, Phone, Settings } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
-import { LogoMark } from '@/components/Logo';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCurrentUser, useLogout } from '@/hooks/useAuth';
 import { cn } from '@/lib/cn';
 import { EditProfileModal } from './EditProfileModal';
@@ -21,8 +19,7 @@ export function DesktopNavigationRail() {
       aria-label="Desktop navigation"
       className="hidden h-full w-16 shrink-0 flex-col items-center border-r border-border bg-surface py-3 md:flex"
     >
-      <LogoMark className="h-9 w-9 rounded-xl" />
-      <div className="mt-5 flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-2">
         <Link
           to="/"
           aria-label="Chats"
@@ -47,7 +44,6 @@ export function DesktopNavigationRail() {
         </Link>
       </div>
       <div className="mt-auto flex flex-col items-center gap-2">
-        <ThemeToggle />
         <Button
           variant="ghost"
           size="icon-sm"
