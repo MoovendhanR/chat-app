@@ -54,7 +54,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-3 pb-3">
+      <div className="mx-3 mt-3 flex items-center gap-2 pb-3">
         <div className="relative flex-1">
           <Input
             aria-label="Search people"
