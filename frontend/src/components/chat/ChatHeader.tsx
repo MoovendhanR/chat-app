@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Info, Phone, Sparkles, Video } from 'lucide-react';
+import { ArrowLeft, MoreVertical, Phone, Search, Sparkles, Video, X } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
@@ -10,10 +10,18 @@ import { SummaryModal } from './SummaryModal';
 import { useVoiceCall } from '@/providers/voiceCallContext';
 import type { Conversation } from '@/types';
 
-export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversation; aiEnabled: boolean }) {
+type Props = {
+  conversation: Conversation;
+  aiEnabled: boolean;
+  searchQuery: string;
+  onSearchQuery: (query: string) => void;
+};
+
+export function ChatHeader({ conversation, aiEnabled, searchQuery, onSearchQuery }: Props) {
   const me = useCurrentUser();
   const [infoOpen, setInfoOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const isGroup = conversation.type === 'group';
   const other = isGroup ? undefined : getOtherParticipant(conversation, me._id);
   const online = useRealtimeStore((s) => s.online);
@@ -43,38 +51,59 @@ export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversa
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </Link>
-      <button
-        type="button"
-        onClick={() => setInfoOpen(true)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        aria-label={`${title} — view details`}
-      >
-        <Avatar
-          name={title}
-          src={isGroup ? undefined : other?.avatarUrl}
-          group={isGroup}
-          online={isGroup ? undefined : !!other && online.has(other._id)}
-        />
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold">{title}</span>
-          <span className={typing ? 'block truncate text-xs font-medium text-accent' : 'block truncate text-xs text-muted'} aria-live="polite">
-            {typing ?? status}
+      {searchOpen ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-2 px-3">
+          <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          <input
+            autoFocus
+            value={searchQuery}
+            onChange={(event) => onSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                onSearchQuery('');
+                setSearchOpen(false);
+              }
+            }}
+            placeholder="Search in conversation"
+            aria-label="Search in conversation"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-muted focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              onSearchQuery('');
+              setSearchOpen(false);
+            }}
+            className="rounded-lg p-1 text-muted hover:bg-surface hover:text-fg"
+            aria-label="Close conversation search"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setInfoOpen(true)}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label={`${title} — view details`}
+        >
+          <Avatar
+            name={title}
+            src={isGroup ? undefined : other?.avatarUrl}
+            group={isGroup}
+            online={isGroup ? undefined : !!other && online.has(other._id)}
+          />
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-semibold">{title}</span>
+            <span className={typing ? 'block truncate text-xs font-medium text-accent' : 'block truncate text-xs text-muted'} aria-live="polite">
+              {typing ?? status}
+            </span>
           </span>
-        </span>
-      </button>
+        </button>
+      )}
       <div className="flex items-center gap-1">
         {other && (
           <>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => void startCall(conversation._id, 'audio')}
-              disabled={call.phase !== 'idle'}
-              aria-label={`Start audio call with ${other.fullName}`}
-              title="Start audio call"
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -85,8 +114,27 @@ export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversa
             >
               <Video className="h-4 w-4" aria-hidden="true" />
             </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => void startCall(conversation._id, 'audio')}
+              disabled={call.phase !== 'idle'}
+              aria-label={`Start audio call with ${other.fullName}`}
+              title="Start audio call"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </>
         )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search conversation"
+          title="Search conversation"
+        >
+          <Search className="h-4 w-4" aria-hidden="true" />
+        </Button>
         {aiEnabled && (
           <Button
             variant="ghost"
@@ -98,8 +146,8 @@ export function ChatHeader({ conversation, aiEnabled }: { conversation: Conversa
             <span className="hidden sm:inline">Summarize</span>
           </Button>
         )}
-        <Button variant="ghost" size="icon-sm" onClick={() => setInfoOpen(true)} aria-label="Conversation info" title="Conversation info">
-          <Info className="h-4 w-4" aria-hidden="true" />
+        <Button variant="ghost" size="icon-sm" onClick={() => setInfoOpen(true)} aria-label="Conversation menu" title="Conversation menu">
+          <MoreVertical className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
       <ConversationInfoDrawer conversation={conversation} open={infoOpen} onClose={() => setInfoOpen(false)} />
