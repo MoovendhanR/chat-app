@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LogOut, MessageSquare, Phone, Settings } from 'lucide-react';
+import { LogOut, MessageSquare, Phone } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCurrentUser, useLogout } from '@/hooks/useAuth';
 import { cn } from '@/lib/cn';
 import { EditProfileModal } from './EditProfileModal';
@@ -44,15 +45,7 @@ export function DesktopNavigationRail() {
         </Link>
       </div>
       <div className="mt-auto flex flex-col items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => setEditOpen(true)}
-          aria-label="Profile settings"
-          title="Profile settings"
-        >
-          <Settings className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        <ThemeToggle />
         <Button
           variant="ghost"
           size="icon-sm"
