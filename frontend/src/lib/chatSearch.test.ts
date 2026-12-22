@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterMessagesForSearch } from './chatSearch';
+import { filterMessagesForSearch, getSearchMatchCount } from './chatSearch';
 import { msg, user } from '@/test/factories';
 
 describe('filterMessagesForSearch', () => {
@@ -22,5 +22,10 @@ describe('filterMessagesForSearch', () => {
 
   it('returns the original messages for an empty search', () => {
     expect(filterMessagesForSearch(messages, '   ')).toBe(messages);
+  });
+
+  it('returns the number of matching messages', () => {
+    expect(getSearchMatchCount(messages, 'team')).toBe(1);
+    expect(getSearchMatchCount(messages, '   ')).toBe(0);
   });
 });

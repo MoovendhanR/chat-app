@@ -15,11 +15,18 @@ const NEAR_BOTTOM_PX = 120;
 type Props = {
   conversation: Conversation;
   searchQuery: string;
+  onSearchMatchCount: (count: number) => void;
   onRetry: (m: ClientMessage) => void;
   onDiscard: (m: ClientMessage) => void;
 };
 
-export const MessageList = memo(function MessageList({ conversation, searchQuery, onRetry, onDiscard }: Props) {
+export const MessageList = memo(function MessageList({
+  conversation,
+  searchQuery,
+  onSearchMatchCount,
+  onRetry,
+  onDiscard,
+}: Props) {
   const me = useCurrentUser();
   const { messages, isPending, isError, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useMessages(
     conversation._id,
@@ -42,6 +49,10 @@ export const MessageList = memo(function MessageList({ conversation, searchQuery
   const [atBottom, setAtBottom] = useState(true);
   const [newCount, setNewCount] = useState(0);
   const [lightbox, setLightbox] = useState<Attachment | null>(null);
+
+  useEffect(() => {
+    onSearchMatchCount(searchQuery.trim() ? filteredMessages.length : 0);
+  }, [filteredMessages.length, onSearchMatchCount, searchQuery]);
 
   const takeSnapshot = () => {
     const el = scrollRef.current;

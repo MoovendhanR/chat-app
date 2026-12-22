@@ -9,3 +9,7 @@ export function filterMessagesForSearch(messages: ClientMessage[], searchQuery: 
       message.attachments.some((attachment) => attachment.name.toLocaleLowerCase().includes(query)),
   );
 }
+
+export function getSearchMatchCount(messages: ClientMessage[], searchQuery: string): number {
+  return searchQuery.trim() ? filterMessagesForSearch(messages, searchQuery).length : 0;
+}
