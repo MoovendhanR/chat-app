@@ -14,10 +14,11 @@ type Props = {
   conversation: Conversation;
   aiEnabled: boolean;
   searchQuery: string;
+  searchMatchCount: number;
   onSearchQuery: (query: string) => void;
 };
 
-export function ChatHeader({ conversation, aiEnabled, searchQuery, onSearchQuery }: Props) {
+export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCount, onSearchQuery }: Props) {
   const me = useCurrentUser();
   const [infoOpen, setInfoOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -79,6 +80,11 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, onSearchQuery
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
+          {searchQuery.trim() && (
+            <span className="shrink-0 text-xs text-muted" aria-live="polite">
+              {searchMatchCount} match{searchMatchCount === 1 ? '' : 'es'}
+            </span>
+          )}
         </div>
       ) : (
         <button
