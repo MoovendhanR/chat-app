@@ -5,6 +5,7 @@ import { Avatar, Button } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
 import { formatLastSeen, getConversationTitle, getOtherParticipant, typingLabel } from '@/lib/format';
+import { getSearchMatchLabel } from '@/lib/chatSearch';
 import { ConversationInfoDrawer } from './ConversationInfoDrawer';
 import { SummaryModal } from './SummaryModal';
 import { useVoiceCall } from '@/providers/voiceCallContext';
@@ -93,7 +94,7 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
           </button>
           {searchQuery.trim() && (
             <span className="shrink-0 text-xs text-muted" aria-live="polite">
-              {searchMatchCount} match{searchMatchCount === 1 ? '' : 'es'}
+              {getSearchMatchLabel(searchMatchCount)}
             </span>
           )}
         </div>
