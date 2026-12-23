@@ -1,5 +1,9 @@
 import type { ClientMessage } from '@/types';
 
+export function normalizeSearchQuery(searchQuery: string): string {
+  return searchQuery.trim().toLocaleLowerCase();
+}
+
 export function filterMessagesForSearch(messages: ClientMessage[], searchQuery: string): ClientMessage[] {
   const query = searchQuery.trim().toLocaleLowerCase();
   if (!query) return messages;
