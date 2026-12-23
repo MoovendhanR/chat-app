@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, MoreVertical, Phone, Search, Sparkles, Video, X } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
@@ -31,6 +31,17 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
   const { call, startCall } = useVoiceCall();
   const title = getConversationTitle(conversation, me._id);
   const typing = typingLabel(conversation, typingIds);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'f') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   let status: string;
   if (isGroup) {
@@ -137,7 +148,7 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
           size="icon-sm"
           onClick={() => setSearchOpen(true)}
           aria-label="Search conversation"
-          title="Search conversation"
+          title="Search conversation (Ctrl/Cmd + F)"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
         </Button>
