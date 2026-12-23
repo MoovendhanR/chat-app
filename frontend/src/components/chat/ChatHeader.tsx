@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, MoreVertical, Phone, Search, Sparkles, Video, X } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
 import { formatLastSeen, getConversationTitle, getOtherParticipant, typingLabel } from '@/lib/format';
+import { getSearchMatchLabel } from '@/lib/chatSearch';
 import { ConversationInfoDrawer } from './ConversationInfoDrawer';
 import { SummaryModal } from './SummaryModal';
 import { useVoiceCall } from '@/providers/voiceCallContext';
@@ -31,6 +32,17 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
   const { call, startCall } = useVoiceCall();
   const title = getConversationTitle(conversation, me._id);
   const typing = typingLabel(conversation, typingIds);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'f') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   let status: string;
   if (isGroup) {
@@ -82,7 +94,7 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
           </button>
           {searchQuery.trim() && (
             <span className="shrink-0 text-xs text-muted" aria-live="polite">
-              {searchMatchCount} match{searchMatchCount === 1 ? '' : 'es'}
+              {getSearchMatchLabel(searchMatchCount)}
             </span>
           )}
         </div>
@@ -137,7 +149,7 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
           size="icon-sm"
           onClick={() => setSearchOpen(true)}
           aria-label="Search conversation"
-          title="Search conversation"
+          title="Search conversation (Ctrl/Cmd + F)"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
         </Button>

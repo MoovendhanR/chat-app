@@ -1,7 +1,11 @@
 import type { ClientMessage } from '@/types';
 
+export function normalizeSearchQuery(searchQuery: string): string {
+  return searchQuery.trim().toLocaleLowerCase();
+}
+
 export function filterMessagesForSearch(messages: ClientMessage[], searchQuery: string): ClientMessage[] {
-  const query = searchQuery.trim().toLocaleLowerCase();
+  const query = normalizeSearchQuery(searchQuery);
   if (!query) return messages;
   return messages.filter(
     (message) =>
@@ -11,5 +15,9 @@ export function filterMessagesForSearch(messages: ClientMessage[], searchQuery: 
 }
 
 export function getSearchMatchCount(messages: ClientMessage[], searchQuery: string): number {
-  return searchQuery.trim() ? filterMessagesForSearch(messages, searchQuery).length : 0;
+  return normalizeSearchQuery(searchQuery) ? filterMessagesForSearch(messages, searchQuery).length : 0;
+}
+
+export function getSearchMatchLabel(matchCount: number): string {
+  return `${matchCount} match${matchCount === 1 ? '' : 'es'}`;
 }
