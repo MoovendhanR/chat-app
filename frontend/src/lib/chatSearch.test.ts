@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterMessagesForSearch, getSearchMatchCount } from './chatSearch';
+import { filterMessagesForSearch, getSearchMatchCount, getSearchMatchLabel, normalizeSearchQuery } from './chatSearch';
 import { msg, user } from '@/test/factories';
 
 describe('filterMessagesForSearch', () => {
@@ -27,5 +27,14 @@ describe('filterMessagesForSearch', () => {
   it('returns the number of matching messages', () => {
     expect(getSearchMatchCount(messages, 'team')).toBe(1);
     expect(getSearchMatchCount(messages, '   ')).toBe(0);
+  });
+
+  it('normalizes whitespace and casing', () => {
+    expect(normalizeSearchQuery('  TEAM  ')).toBe('team');
+  });
+
+  it('formats singular and plural match labels', () => {
+    expect(getSearchMatchLabel(1)).toBe('1 match');
+    expect(getSearchMatchLabel(2)).toBe('2 matches');
   });
 });
