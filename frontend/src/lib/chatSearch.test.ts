@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { filterMessagesForSearch, getSearchMatchCount, getSearchMatchLabel, normalizeSearchQuery } from './chatSearch';
+import {
+  filterMessagesForSearch,
+  getNextSearchMatchIndex,
+  getPreviousSearchMatchIndex,
+  getSearchMatchCount,
+  getSearchMatchLabel,
+  getSearchMatchPosition,
+  normalizeSearchQuery,
+} from './chatSearch';
 import { msg, user } from '@/test/factories';
 
 describe('filterMessagesForSearch', () => {
@@ -36,5 +44,19 @@ describe('filterMessagesForSearch', () => {
   it('formats singular and plural match labels', () => {
     expect(getSearchMatchLabel(1)).toBe('1 match');
     expect(getSearchMatchLabel(2)).toBe('2 matches');
+  });
+
+  it('wraps next and previous search match indexes', () => {
+    expect(getNextSearchMatchIndex(1, 3)).toBe(2);
+    expect(getNextSearchMatchIndex(2, 3)).toBe(0);
+    expect(getPreviousSearchMatchIndex(0, 3)).toBe(2);
+    expect(getPreviousSearchMatchIndex(2, 3)).toBe(1);
+  });
+
+  it('handles empty search results and position formatting', () => {
+    expect(getNextSearchMatchIndex(0, 0)).toBe(0);
+    expect(getPreviousSearchMatchIndex(0, 0)).toBe(0);
+    expect(getSearchMatchPosition(0, 0)).toBe('0/0');
+    expect(getSearchMatchPosition(1, 3)).toBe('2/3');
   });
 });
