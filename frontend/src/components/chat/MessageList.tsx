@@ -37,6 +37,7 @@ export const MessageList = memo(function MessageList({
     () => filterMessagesForSearch(messages, searchQuery),
     [messages, searchQuery],
   );
+  const activeSearchMatchId = searchQuery.trim() ? filteredMessages[searchMatchIndex]?._id : undefined;
   const timeline = useMemo(() => buildTimeline(filteredMessages, me._id), [filteredMessages, me._id]);
   const participantIds = useMemo(() => conversation.participants.map((p) => p._id), [conversation.participants]);
 
@@ -54,7 +55,13 @@ export const MessageList = memo(function MessageList({
 
   useEffect(() => {
     onSearchMatchCount(searchQuery.trim() ? filteredMessages.length : 0);
-  }, [filteredMessages.length, onSearchMatchCount, searchQuery, searchMatchIndex]);
+  }, [filteredMessages.length, onSearchMatchCount, searchQuery]);
+
+  useEffect(() => {
+    if (!activeSearchMatchId) return;
+    const activeMatch = scrollRef.current?.querySelector('[data-search-match-active="true"]');
+    activeMatch?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [activeSearchMatchId]);
 
   const takeSnapshot = () => {
     const el = scrollRef.current;
@@ -226,6 +233,8 @@ export const MessageList = memo(function MessageList({
                   onMediaLoad={onMediaLoad}
                   onRetry={onRetry}
                   onDiscard={onDiscard}
+                  searchMatch={!!searchQuery.trim()}
+                  activeSearchMatch={item.message._id === activeSearchMatchId}
                 />
               );
             })}
