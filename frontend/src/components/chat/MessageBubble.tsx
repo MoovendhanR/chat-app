@@ -16,6 +16,8 @@ type Props = {
   onMediaLoad: () => void;
   onRetry: (m: ClientMessage) => void;
   onDiscard: (m: ClientMessage) => void;
+  searchMatch: boolean;
+  activeSearchMatch: boolean;
 };
 
 function Status({ message, participantIds }: { message: ClientMessage; participantIds: string[] }) {
@@ -35,6 +37,8 @@ export const MessageBubble = memo(function MessageBubble({
   onMediaLoad,
   onRetry,
   onDiscard,
+  searchMatch,
+  activeSearchMatch,
 }: Props) {
   const { message, isOwn, isFirstInGroup, isLastInGroup } = item;
   const images = message.attachments.filter((a) => isImage(a.mimeType));
@@ -44,7 +48,16 @@ export const MessageBubble = memo(function MessageBubble({
   const showAvatarColumn = isGroup && !isOwn;
 
   return (
-    <li className={cn('flex items-end gap-2', isFirstInGroup ? 'mt-3' : 'mt-0.5', isOwn ? 'justify-end' : 'justify-start')}>
+    <li
+      className={cn(
+        'flex items-end gap-2',
+        isFirstInGroup ? 'mt-3' : 'mt-0.5',
+        isOwn ? 'justify-end' : 'justify-start',
+        searchMatch && 'rounded-2xl ring-1 ring-accent/30',
+        activeSearchMatch && 'ring-2 ring-accent',
+      )}
+      data-search-match-active={activeSearchMatch ? 'true' : undefined}
+    >
       {showAvatarColumn &&
         (isLastInGroup ? (
           <Avatar name={message.sender.fullName} src={message.sender.avatarUrl} size="sm" />

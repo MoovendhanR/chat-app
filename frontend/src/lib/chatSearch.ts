@@ -21,3 +21,18 @@ export function getSearchMatchCount(messages: ClientMessage[], searchQuery: stri
 export function getSearchMatchLabel(matchCount: number): string {
   return `${matchCount} match${matchCount === 1 ? '' : 'es'}`;
 }
+
+export function getNextSearchMatchIndex(currentIndex: number, matchCount: number): number {
+  if (matchCount <= 0) return 0;
+  return (currentIndex + 1) % matchCount;
+}
+
+export function getPreviousSearchMatchIndex(currentIndex: number, matchCount: number): number {
+  if (matchCount <= 0) return 0;
+  return currentIndex <= 0 ? matchCount - 1 : currentIndex - 1;
+}
+
+export function getSearchMatchPosition(currentIndex: number, matchCount: number): string {
+  if (matchCount <= 0) return '0/0';
+  return `${Math.min(currentIndex, matchCount - 1) + 1}/${matchCount}`;
+}

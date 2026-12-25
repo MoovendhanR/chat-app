@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, MoreVertical, Phone, Search, Sparkles, Video, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, MoreVertical, Phone, Search, Sparkles, Video, X } from 'lucide-react';
 import { Avatar, Button } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { useRealtimeStore, useTypingUsers } from '@/stores/realtime';
 import { formatLastSeen, getConversationTitle, getOtherParticipant, typingLabel } from '@/lib/format';
-import { getSearchMatchLabel } from '@/lib/chatSearch';
+import {
+  getNextSearchMatchIndex,
+  getPreviousSearchMatchIndex,
+  getSearchMatchLabel,
+  getSearchMatchPosition,
+} from '@/lib/chatSearch';
 import { ConversationInfoDrawer } from './ConversationInfoDrawer';
 import { SummaryModal } from './SummaryModal';
 import { useVoiceCall } from '@/providers/voiceCallContext';
@@ -16,10 +21,20 @@ type Props = {
   aiEnabled: boolean;
   searchQuery: string;
   searchMatchCount: number;
+  searchMatchIndex: number;
   onSearchQuery: (query: string) => void;
+  onSearchMatchIndex: (index: number) => void;
 };
 
-export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCount, onSearchQuery }: Props) {
+export function ChatHeader({
+  conversation,
+  aiEnabled,
+  searchQuery,
+  searchMatchCount,
+  searchMatchIndex,
+  onSearchQuery,
+  onSearchMatchIndex,
+}: Props) {
   const me = useCurrentUser();
   const [infoOpen, setInfoOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -75,6 +90,13 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
               if (event.key === 'Escape') {
                 onSearchQuery('');
                 setSearchOpen(false);
+              } else if (event.key === 'Enter' && searchMatchCount > 0) {
+                event.preventDefault();
+                onSearchMatchIndex(
+                  event.shiftKey
+                    ? getPreviousSearchMatchIndex(searchMatchIndex, searchMatchCount)
+                    : getNextSearchMatchIndex(searchMatchIndex, searchMatchCount),
+                );
               }
             }}
             placeholder="Search in conversation"
@@ -93,9 +115,31 @@ export function ChatHeader({ conversation, aiEnabled, searchQuery, searchMatchCo
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
           {searchQuery.trim() && (
-            <span className="shrink-0 text-xs text-muted" aria-live="polite">
-              {getSearchMatchLabel(searchMatchCount)}
-            </span>
+            <>
+              <span className="shrink-0 text-xs text-muted" aria-live="polite">
+                {getSearchMatchLabel(searchMatchCount)} · {getSearchMatchPosition(searchMatchIndex, searchMatchCount)}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onSearchMatchIndex(getPreviousSearchMatchIndex(searchMatchIndex, searchMatchCount))
+                }
+                disabled={searchMatchCount <= 1}
+                className="rounded-lg p-1 text-muted hover:bg-surface hover:text-fg disabled:opacity-40"
+                aria-label="Previous search match"
+              >
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onSearchMatchIndex(getNextSearchMatchIndex(searchMatchIndex, searchMatchCount))}
+                disabled={searchMatchCount <= 1}
+                className="rounded-lg p-1 text-muted hover:bg-surface hover:text-fg disabled:opacity-40"
+                aria-label="Next search match"
+              >
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </>
           )}
         </div>
       ) : (
