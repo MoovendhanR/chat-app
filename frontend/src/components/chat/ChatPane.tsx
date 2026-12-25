@@ -29,6 +29,7 @@ export function ChatPane({ conversationId }: { conversationId: string }) {
   const [draft, setDraft] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchMatchCount, setSearchMatchCount] = useState(0);
+  const [searchMatchIndex, setSearchMatchIndex] = useState(0);
 
   const exists = !!conversation;
   const unread = conversation?.unreadCount ?? 0;
@@ -83,6 +84,11 @@ export function ChatPane({ conversationId }: { conversationId: string }) {
     composerRef.current?.focus();
   }, []);
 
+  const updateSearchQuery = useCallback((query: string) => {
+    setSearchQuery(query);
+    setSearchMatchIndex(0);
+  }, []);
+
   if (isPending) {
     return (
       <div className="flex flex-1 flex-col">
@@ -119,11 +125,14 @@ export function ChatPane({ conversationId }: { conversationId: string }) {
         aiEnabled={aiEnabled}
         searchQuery={searchQuery}
         searchMatchCount={searchMatchCount}
-        onSearchQuery={setSearchQuery}
+        searchMatchIndex={searchMatchIndex}
+        onSearchQuery={updateSearchQuery}
+        onSearchMatchIndex={setSearchMatchIndex}
       />
       <MessageList
         conversation={conversation}
         searchQuery={searchQuery}
+        searchMatchIndex={searchMatchIndex}
         onSearchMatchCount={setSearchMatchCount}
         onRetry={retry}
         onDiscard={discard}

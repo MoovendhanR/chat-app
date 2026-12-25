@@ -15,6 +15,7 @@ const NEAR_BOTTOM_PX = 120;
 type Props = {
   conversation: Conversation;
   searchQuery: string;
+  searchMatchIndex: number;
   onSearchMatchCount: (count: number) => void;
   onRetry: (m: ClientMessage) => void;
   onDiscard: (m: ClientMessage) => void;
@@ -23,6 +24,7 @@ type Props = {
 export const MessageList = memo(function MessageList({
   conversation,
   searchQuery,
+  searchMatchIndex,
   onSearchMatchCount,
   onRetry,
   onDiscard,
@@ -52,7 +54,7 @@ export const MessageList = memo(function MessageList({
 
   useEffect(() => {
     onSearchMatchCount(searchQuery.trim() ? filteredMessages.length : 0);
-  }, [filteredMessages.length, onSearchMatchCount, searchQuery]);
+  }, [filteredMessages.length, onSearchMatchCount, searchQuery, searchMatchIndex]);
 
   const takeSnapshot = () => {
     const el = scrollRef.current;
