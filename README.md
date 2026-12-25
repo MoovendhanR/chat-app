@@ -20,6 +20,7 @@
 - **Read receipts and unread counts.** ✓ sent, ✓✓ read, and a per-conversation unread badge.
 - **Images and files.** Attach images, PDFs, text and zip files (up to 10 MB each). Images show inline with a full-screen viewer; other files get a download card. Files go to S3 when it is configured, otherwise to local disk.
 - **Infinite scroll.** Older messages load as you scroll up, and your place is kept. The view follows new messages, but if you've scrolled up to read history it stays put and shows a new-message badge.
+- **Conversation search.** Press `Ctrl + F` or `Cmd + F` to find messages and attachment names, then move through matches with the previous/next controls or `Enter` / `Shift + Enter`.
 - **AI helpers (optional).** Smart reply suggestions and a one-click summary of a long chat, using any OpenAI-compatible API (OpenAI, Groq, Gemini, a local model). Switched off when no key is set.
 - **Light and dark themes** that follow your system setting, and a **responsive layout** that works on phones.
 - **Accessible.** Keyboard navigation, labelled controls, focus management in dialogs, and live regions for typing and new messages.
