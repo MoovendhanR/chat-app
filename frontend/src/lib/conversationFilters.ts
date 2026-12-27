@@ -6,9 +6,11 @@ export function filterConversations(
   conversations: Conversation[],
   filter: ConversationFilter,
   favoriteIds: ReadonlySet<string>,
+  pinnedIds: ReadonlySet<string> = new Set(),
 ): Conversation[] {
   if (filter === 'unread') return conversations.filter((conversation) => conversation.unreadCount > 0);
   if (filter === 'favorites') return conversations.filter((conversation) => favoriteIds.has(conversation._id));
+  if (filter === 'pinned') return conversations.filter((conversation) => pinnedIds.has(conversation._id));
   return conversations;
 }
 
