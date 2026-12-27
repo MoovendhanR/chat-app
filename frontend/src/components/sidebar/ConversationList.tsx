@@ -3,7 +3,7 @@ import { useConversations } from '@/hooks/useConversations';
 import { Button, EmptyState, Skeleton } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { ConversationItem } from './ConversationItem';
-import { filterConversations, type ConversationFilter } from '@/lib/conversationFilters';
+import { filterConversations, sortPinnedConversations, type ConversationFilter } from '@/lib/conversationFilters';
 
 type Props = {
   activeId?: string;
@@ -49,7 +49,10 @@ export function ConversationList(props: Props) {
     );
   }
 
-  const conversations = filterConversations(data, filter, favoriteIds);
+  const conversations = sortPinnedConversations(
+    filterConversations(data, filter, favoriteIds, pinnedIds),
+    pinnedIds,
+  );
 
   if (conversations.length === 0) {
     const emptyText: readonly [string, string] =
@@ -57,6 +60,8 @@ export function ConversationList(props: Props) {
         ? ['No unread conversations', 'You’re all caught up.']
         : filter === 'favorites'
           ? ['No favorites yet', 'Use the star on a conversation to add it here.']
+          : filter === 'pinned'
+            ? ['No pinned conversations', 'Use the pin on a conversation to keep it at the top.']
           : ['No conversations yet', 'Search for someone above to start chatting, or create a group.'];
     return (
       <EmptyState

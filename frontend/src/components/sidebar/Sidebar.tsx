@@ -105,7 +105,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
 
       {!searching && (
         <div className="flex gap-2 px-3 pb-3" role="group" aria-label="Conversation filters">
-          {(['all', 'unread', 'favorites'] as const).map((option) => (
+          {(['all', 'unread', 'favorites', 'pinned'] as const).map((option) => (
             <button
               key={option}
               type="button"
@@ -117,7 +117,13 @@ export function Sidebar({ activeId }: { activeId?: string }) {
                   : 'rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted hover:bg-surface-2 hover:text-fg'
               }
             >
-              {option === 'all' ? 'All' : option === 'unread' ? `Unread${unreadCount > 0 ? ` ${unreadCount}` : ''}` : 'Favorites'}
+              {option === 'all'
+                ? 'All'
+                : option === 'unread'
+                  ? `Unread${unreadCount > 0 ? ` ${unreadCount}` : ''}`
+                  : option === 'favorites'
+                    ? 'Favorites'
+                    : 'Pinned'}
             </button>
           ))}
         </div>
