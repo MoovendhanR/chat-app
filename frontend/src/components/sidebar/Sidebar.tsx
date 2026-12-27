@@ -22,7 +22,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const favoritesKey = `${FAVORITES_STORAGE_PREFIX}${me._id}`;
   const pinnedKey = `${PINNED_STORAGE_PREFIX}${me._id}`;
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => readFavoriteIds(localStorage, favoritesKey));
-  const [pinnedIds] = useState<Set<string>>(() => readPinnedIds(localStorage, pinnedKey));
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => readPinnedIds(localStorage, pinnedKey));
   const status = useRealtimeStore((s) => s.status);
   const { data: conversations } = useConversations();
   const searching = search.trim().length > 0;
@@ -46,6 +46,15 @@ export function Sidebar({ activeId }: { activeId?: string }) {
 
   const toggleFavorite = (conversationId: string) => {
     setFavoriteIds((current) => {
+      const next = new Set(current);
+      if (next.has(conversationId)) next.delete(conversationId);
+      else next.add(conversationId);
+      return next;
+    });
+  };
+
+  const togglePinned = (conversationId: string) => {
+    setPinnedIds((current) => {
       const next = new Set(current);
       if (next.has(conversationId)) next.delete(conversationId);
       else next.add(conversationId);
@@ -122,7 +131,9 @@ export function Sidebar({ activeId }: { activeId?: string }) {
             activeId={activeId}
             filter={filter}
             favoriteIds={favoriteIds}
+            pinnedIds={pinnedIds}
             onToggleFavorite={toggleFavorite}
+            onTogglePinned={togglePinned}
             onNewGroup={() => setGroupOpen(true)}
           />
         )}

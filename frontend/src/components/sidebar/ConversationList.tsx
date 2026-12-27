@@ -9,11 +9,14 @@ type Props = {
   activeId?: string;
   filter: ConversationFilter;
   favoriteIds: ReadonlySet<string>;
+  pinnedIds: ReadonlySet<string>;
   onToggleFavorite: (conversationId: string) => void;
+  onTogglePinned: (conversationId: string) => void;
   onNewGroup: () => void;
 };
 
-export function ConversationList({ activeId, filter, favoriteIds, onToggleFavorite, onNewGroup }: Props) {
+export function ConversationList(props: Props) {
+  const { activeId, filter, favoriteIds, onToggleFavorite, onNewGroup } = props;
   const { data, isPending, isError, error, refetch } = useConversations();
 
   if (isPending) {
