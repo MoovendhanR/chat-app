@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { Pin, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Avatar, Badge } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useAuth';
@@ -12,10 +12,19 @@ type Props = {
   conversation: Conversation;
   active: boolean;
   favorite: boolean;
+  pinned: boolean;
   onToggleFavorite: (conversationId: string) => void;
+  onTogglePinned: (conversationId: string) => void;
 };
 
-export const ConversationItem = memo(function ConversationItem({ conversation, active, favorite, onToggleFavorite }: Props) {
+export const ConversationItem = memo(function ConversationItem({
+  conversation,
+  active,
+  favorite,
+  pinned,
+  onToggleFavorite,
+  onTogglePinned,
+}: Props) {
   const me = useCurrentUser();
   const isGroup = conversation.type === 'group';
   const other = isGroup ? undefined : getOtherParticipant(conversation, me._id);
@@ -85,6 +94,18 @@ export const ConversationItem = memo(function ConversationItem({ conversation, a
         )}
       >
         <Star className="h-4 w-4" fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onTogglePinned(conversation._id)}
+        aria-label={pinned ? `Unpin ${title}` : `Pin ${title}`}
+        aria-pressed={pinned}
+        className={cn(
+          'absolute right-9 rounded-lg p-1.5 text-muted opacity-0 transition hover:bg-surface hover:text-fg focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100',
+          pinned && 'opacity-100 text-accent',
+        )}
+      >
+        <Pin className="h-4 w-4" fill={pinned ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>
     </div>
   );

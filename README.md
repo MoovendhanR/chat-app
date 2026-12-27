@@ -18,6 +18,7 @@
 - **Direct and group chats.** Start a chat from the people search, or create a group with two or more people. Group admins can rename the group and add or remove members; everyone can leave. Every change is recorded in the chat ("Priya added Rahul").
 - **Real time over Socket.IO.** New messages, conversation updates, typing indicators and online presence arrive instantly in every open tab.
 - **Read receipts and unread counts.** ✓ sent, ✓✓ read, and a per-conversation unread badge.
+- **Pinned conversations.** Pin important chats from the conversation list to keep them at the top and filter the sidebar to pinned chats.
 - **Images and files.** Attach images, PDFs, text and zip files (up to 10 MB each). Images show inline with a full-screen viewer; other files get a download card. Files go to S3 when it is configured, otherwise to local disk.
 - **Infinite scroll.** Older messages load as you scroll up, and your place is kept. The view follows new messages, but if you've scrolled up to read history it stays put and shows a new-message badge.
 - **Conversation search.** Press `Ctrl + F` or `Cmd + F` to find messages and attachment names, then move through matches with the previous/next controls or `Enter` / `Shift + Enter`.

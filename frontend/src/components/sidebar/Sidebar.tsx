@@ -8,10 +8,11 @@ import { NewGroupModal } from './NewGroupModal';
 import { Button, Input, Spinner } from '@/components/ui';
 import { useRealtimeStore } from '@/stores/realtime';
 import { useCurrentUser } from '@/hooks/useAuth';
-import { readFavoriteIds, type ConversationFilter } from '@/lib/conversationFilters';
+import { readFavoriteIds, readPinnedIds, writePinnedIds, type ConversationFilter } from '@/lib/conversationFilters';
 import { useConversations } from '@/hooks/useConversations';
 
 const FAVORITES_STORAGE_PREFIX = 'relay-conversation-favorites:';
+const PINNED_STORAGE_PREFIX = 'relay-conversation-pins:';
 
 export function Sidebar({ activeId }: { activeId?: string }) {
   const [search, setSearch] = useState('');
@@ -19,7 +20,9 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const [filter, setFilter] = useState<ConversationFilter>('all');
   const me = useCurrentUser();
   const favoritesKey = `${FAVORITES_STORAGE_PREFIX}${me._id}`;
+  const pinnedKey = `${PINNED_STORAGE_PREFIX}${me._id}`;
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => readFavoriteIds(localStorage, favoritesKey));
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => readPinnedIds(localStorage, pinnedKey));
   const status = useRealtimeStore((s) => s.status);
   const { data: conversations } = useConversations();
   const searching = search.trim().length > 0;
@@ -33,8 +36,25 @@ export function Sidebar({ activeId }: { activeId?: string }) {
     }
   }, [favoriteIds, favoritesKey]);
 
+  useEffect(() => {
+    try {
+      writePinnedIds(localStorage, pinnedKey, pinnedIds);
+    } catch {
+      toast.error('Could not save pinned conversations on this device.');
+    }
+  }, [pinnedIds, pinnedKey]);
+
   const toggleFavorite = (conversationId: string) => {
     setFavoriteIds((current) => {
+      const next = new Set(current);
+      if (next.has(conversationId)) next.delete(conversationId);
+      else next.add(conversationId);
+      return next;
+    });
+  };
+
+  const togglePinned = (conversationId: string) => {
+    setPinnedIds((current) => {
       const next = new Set(current);
       if (next.has(conversationId)) next.delete(conversationId);
       else next.add(conversationId);
@@ -85,7 +105,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
 
       {!searching && (
         <div className="flex gap-2 px-3 pb-3" role="group" aria-label="Conversation filters">
-          {(['all', 'unread', 'favorites'] as const).map((option) => (
+          {(['all', 'unread', 'favorites', 'pinned'] as const).map((option) => (
             <button
               key={option}
               type="button"
@@ -97,7 +117,13 @@ export function Sidebar({ activeId }: { activeId?: string }) {
                   : 'rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted hover:bg-surface-2 hover:text-fg'
               }
             >
-              {option === 'all' ? 'All' : option === 'unread' ? `Unread${unreadCount > 0 ? ` ${unreadCount}` : ''}` : 'Favorites'}
+              {option === 'all'
+                ? 'All'
+                : option === 'unread'
+                  ? `Unread${unreadCount > 0 ? ` ${unreadCount}` : ''}`
+                  : option === 'favorites'
+                    ? 'Favorites'
+                    : 'Pinned'}
             </button>
           ))}
         </div>
@@ -111,7 +137,9 @@ export function Sidebar({ activeId }: { activeId?: string }) {
             activeId={activeId}
             filter={filter}
             favoriteIds={favoriteIds}
+            pinnedIds={pinnedIds}
             onToggleFavorite={toggleFavorite}
+            onTogglePinned={togglePinned}
             onNewGroup={() => setGroupOpen(true)}
           />
         )}

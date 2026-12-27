@@ -3,17 +3,20 @@ import { useConversations } from '@/hooks/useConversations';
 import { Button, EmptyState, Skeleton } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { ConversationItem } from './ConversationItem';
-import { filterConversations, type ConversationFilter } from '@/lib/conversationFilters';
+import { filterConversations, sortPinnedConversations, type ConversationFilter } from '@/lib/conversationFilters';
 
 type Props = {
   activeId?: string;
   filter: ConversationFilter;
   favoriteIds: ReadonlySet<string>;
+  pinnedIds: ReadonlySet<string>;
   onToggleFavorite: (conversationId: string) => void;
+  onTogglePinned: (conversationId: string) => void;
   onNewGroup: () => void;
 };
 
-export function ConversationList({ activeId, filter, favoriteIds, onToggleFavorite, onNewGroup }: Props) {
+export function ConversationList(props: Props) {
+  const { activeId, filter, favoriteIds, pinnedIds, onToggleFavorite, onTogglePinned, onNewGroup } = props;
   const { data, isPending, isError, error, refetch } = useConversations();
 
   if (isPending) {
@@ -46,7 +49,10 @@ export function ConversationList({ activeId, filter, favoriteIds, onToggleFavori
     );
   }
 
-  const conversations = filterConversations(data, filter, favoriteIds);
+  const conversations = sortPinnedConversations(
+    filterConversations(data, filter, favoriteIds, pinnedIds),
+    pinnedIds,
+  );
 
   if (conversations.length === 0) {
     const emptyText: readonly [string, string] =
@@ -54,6 +60,8 @@ export function ConversationList({ activeId, filter, favoriteIds, onToggleFavori
         ? ['No unread conversations', 'You’re all caught up.']
         : filter === 'favorites'
           ? ['No favorites yet', 'Use the star on a conversation to add it here.']
+          : filter === 'pinned'
+            ? ['No pinned conversations', 'Use the pin on a conversation to keep it at the top.']
           : ['No conversations yet', 'Search for someone above to start chatting, or create a group.'];
     return (
       <EmptyState
@@ -80,7 +88,9 @@ export function ConversationList({ activeId, filter, favoriteIds, onToggleFavori
               conversation={c}
               active={c._id === activeId}
               favorite={favoriteIds.has(c._id)}
+              pinned={pinnedIds.has(c._id)}
               onToggleFavorite={onToggleFavorite}
+              onTogglePinned={onTogglePinned}
             />
           </li>
         ))}
