@@ -31,5 +31,17 @@ export function readFavoriteIds(storage: Pick<Storage, 'getItem'>, key: string):
     export function writePinnedIds(storage: Pick<Storage, 'setItem'>, key: string, ids: ReadonlySet<string>): void {
       storage.setItem(key, JSON.stringify([...ids]));
     }
+
+    export function sortPinnedConversations(
+      conversations: Conversation[],
+      pinnedIds: ReadonlySet<string>,
+    ): Conversation[] {
+      return [...conversations].sort((a, b) => {
+        const aPinned = pinnedIds.has(a._id);
+        const bPinned = pinnedIds.has(b._id);
+        if (aPinned !== bPinned) return aPinned ? -1 : 1;
+        return 0;
+      });
+    }
   }
 }
