@@ -16,7 +16,7 @@ type Props = {
 };
 
 export function ConversationList(props: Props) {
-  const { activeId, filter, favoriteIds, onToggleFavorite, onNewGroup } = props;
+  const { activeId, filter, favoriteIds, pinnedIds, onToggleFavorite, onTogglePinned, onNewGroup } = props;
   const { data, isPending, isError, error, refetch } = useConversations();
 
   if (isPending) {
@@ -83,7 +83,9 @@ export function ConversationList(props: Props) {
               conversation={c}
               active={c._id === activeId}
               favorite={favoriteIds.has(c._id)}
+              pinned={pinnedIds.has(c._id)}
               onToggleFavorite={onToggleFavorite}
+              onTogglePinned={onTogglePinned}
             />
           </li>
         ))}

@@ -12,10 +12,17 @@ type Props = {
   conversation: Conversation;
   active: boolean;
   favorite: boolean;
+  pinned: boolean;
   onToggleFavorite: (conversationId: string) => void;
+  onTogglePinned: (conversationId: string) => void;
 };
 
-export const ConversationItem = memo(function ConversationItem({ conversation, active, favorite, onToggleFavorite }: Props) {
+export const ConversationItem = memo(function ConversationItem({
+  conversation,
+  active,
+  favorite,
+  onToggleFavorite,
+}: Props) {
   const me = useCurrentUser();
   const isGroup = conversation.type === 'group';
   const other = isGroup ? undefined : getOtherParticipant(conversation, me._id);
