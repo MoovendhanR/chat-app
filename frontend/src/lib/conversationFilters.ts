@@ -27,5 +27,9 @@ export function readFavoriteIds(storage: Pick<Storage, 'getItem'>, key: string):
     } catch {
       return new Set();
     }
+
+    export function writePinnedIds(storage: Pick<Storage, 'setItem'>, key: string, ids: ReadonlySet<string>): void {
+      storage.setItem(key, JSON.stringify([...ids]));
+    }
   }
 }
