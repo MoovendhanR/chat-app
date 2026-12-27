@@ -8,10 +8,11 @@ import { NewGroupModal } from './NewGroupModal';
 import { Button, Input, Spinner } from '@/components/ui';
 import { useRealtimeStore } from '@/stores/realtime';
 import { useCurrentUser } from '@/hooks/useAuth';
-import { readFavoriteIds, type ConversationFilter } from '@/lib/conversationFilters';
+import { readFavoriteIds, readPinnedIds, writePinnedIds, type ConversationFilter } from '@/lib/conversationFilters';
 import { useConversations } from '@/hooks/useConversations';
 
 const FAVORITES_STORAGE_PREFIX = 'relay-conversation-favorites:';
+const PINNED_STORAGE_PREFIX = 'relay-conversation-pins:';
 
 export function Sidebar({ activeId }: { activeId?: string }) {
   const [search, setSearch] = useState('');
@@ -19,7 +20,9 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const [filter, setFilter] = useState<ConversationFilter>('all');
   const me = useCurrentUser();
   const favoritesKey = `${FAVORITES_STORAGE_PREFIX}${me._id}`;
+  const pinnedKey = `${PINNED_STORAGE_PREFIX}${me._id}`;
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => readFavoriteIds(localStorage, favoritesKey));
+  const [pinnedIds] = useState<Set<string>>(() => readPinnedIds(localStorage, pinnedKey));
   const status = useRealtimeStore((s) => s.status);
   const { data: conversations } = useConversations();
   const searching = search.trim().length > 0;
@@ -32,6 +35,14 @@ export function Sidebar({ activeId }: { activeId?: string }) {
       toast.error('Could not save conversation favorites on this device.');
     }
   }, [favoriteIds, favoritesKey]);
+
+  useEffect(() => {
+    try {
+      writePinnedIds(localStorage, pinnedKey, pinnedIds);
+    } catch {
+      toast.error('Could not save pinned conversations on this device.');
+    }
+  }, [pinnedIds, pinnedKey]);
 
   const toggleFavorite = (conversationId: string) => {
     setFavoriteIds((current) => {
