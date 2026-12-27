@@ -19,4 +19,13 @@ export function readFavoriteIds(storage: Pick<Storage, 'getItem'>, key: string):
   } catch {
     return new Set();
   }
+
+  export function readPinnedIds(storage: Pick<Storage, 'getItem'>, key: string): Set<string> {
+    try {
+      const value: unknown = JSON.parse(storage.getItem(key) ?? '[]');
+      return new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
+    } catch {
+      return new Set();
+    }
+  }
 }
