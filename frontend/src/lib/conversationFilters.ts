@@ -1,6 +1,6 @@
 import type { Conversation } from '@/types';
 
-export type ConversationFilter = 'all' | 'unread' | 'favorites';
+export type ConversationFilter = 'all' | 'unread' | 'favorites' | 'pinned';
 
 export function filterConversations(
   conversations: Conversation[],
