@@ -60,6 +60,7 @@ export const MessageBubble = memo(function MessageBubble({
         activeSearchMatch && 'ring-2 ring-accent',
       )}
       data-search-match-active={activeSearchMatch ? 'true' : undefined}
+      aria-current={activeSearchMatch ? 'true' : undefined}
     >
       {showAvatarColumn &&
         (isLastInGroup ? (
