@@ -36,3 +36,25 @@ export function getSearchMatchPosition(currentIndex: number, matchCount: number)
   if (matchCount <= 0) return '0/0';
   return `${Math.min(currentIndex, matchCount - 1) + 1}/${matchCount}`;
 }
+
+export type SearchHighlightSegment = { text: string; matched: boolean };
+
+export function splitSearchHighlight(text: string, searchQuery: string): SearchHighlightSegment[] {
+  const query = normalizeSearchQuery(searchQuery);
+  if (!query) return [{ text, matched: false }];
+
+  const lowerText = text.toLocaleLowerCase();
+  const segments: SearchHighlightSegment[] = [];
+  let cursor = 0;
+  let matchIndex = lowerText.indexOf(query, cursor);
+
+  while (matchIndex >= 0) {
+    if (matchIndex > cursor) segments.push({ text: text.slice(cursor, matchIndex), matched: false });
+    segments.push({ text: text.slice(matchIndex, matchIndex + query.length), matched: true });
+    cursor = matchIndex + query.length;
+    matchIndex = lowerText.indexOf(query, cursor);
+  }
+
+  if (cursor < text.length) segments.push({ text: text.slice(cursor), matched: false });
+  return segments;
+}

@@ -235,6 +235,7 @@ export const MessageList = memo(function MessageList({
                   onDiscard={onDiscard}
                   searchMatch={!!searchQuery.trim()}
                   activeSearchMatch={item.message._id === activeSearchMatchId}
+                  searchQuery={searchQuery}
                 />
               );
             })}

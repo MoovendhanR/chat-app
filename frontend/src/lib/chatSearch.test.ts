@@ -7,6 +7,7 @@ import {
   getSearchMatchLabel,
   getSearchMatchPosition,
   normalizeSearchQuery,
+  splitSearchHighlight,
 } from './chatSearch';
 import { msg, user } from '@/test/factories';
 
@@ -58,5 +59,18 @@ describe('filterMessagesForSearch', () => {
     expect(getPreviousSearchMatchIndex(0, 0)).toBe(0);
     expect(getSearchMatchPosition(0, 0)).toBe('0/0');
     expect(getSearchMatchPosition(1, 3)).toBe('2/3');
+  });
+
+  it('splits text into highlighted and normal segments', () => {
+    expect(splitSearchHighlight('Hello Team, team', 'TEAM')).toEqual([
+      { text: 'Hello ', matched: false },
+      { text: 'Team', matched: true },
+      { text: ', ', matched: false },
+      { text: 'team', matched: true },
+    ]);
+  });
+
+  it('returns plain text when the search is empty', () => {
+    expect(splitSearchHighlight('Hello', '  ')).toEqual([{ text: 'Hello', matched: false }]);
   });
 });

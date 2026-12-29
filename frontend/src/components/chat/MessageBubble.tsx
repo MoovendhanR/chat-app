@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui';
 import { formatFileSize, formatMessageTime, isImage } from '@/lib/format';
 import { isReadByAllOthers, type TimelineItem } from '@/lib/timeline';
 import { linkify } from '@/lib/linkify';
+import { splitSearchHighlight } from '@/lib/chatSearch';
 import { parseSticker } from '@/lib/stickers';
 import type { Attachment, ClientMessage } from '@/types';
 
@@ -18,6 +19,7 @@ type Props = {
   onDiscard: (m: ClientMessage) => void;
   searchMatch: boolean;
   activeSearchMatch: boolean;
+  searchQuery: string;
 };
 
 function Status({ message, participantIds }: { message: ClientMessage; participantIds: string[] }) {
@@ -39,6 +41,7 @@ export const MessageBubble = memo(function MessageBubble({
   onDiscard,
   searchMatch,
   activeSearchMatch,
+  searchQuery,
 }: Props) {
   const { message, isOwn, isFirstInGroup, isLastInGroup } = item;
   const images = message.attachments.filter((a) => isImage(a.mimeType));
@@ -57,6 +60,7 @@ export const MessageBubble = memo(function MessageBubble({
         activeSearchMatch && 'ring-2 ring-accent',
       )}
       data-search-match-active={activeSearchMatch ? 'true' : undefined}
+      aria-current={activeSearchMatch ? 'true' : undefined}
     >
       {showAvatarColumn &&
         (isLastInGroup ? (
@@ -134,7 +138,20 @@ export const MessageBubble = memo(function MessageBubble({
               </span>
             ) : hasText && (
               <p className="min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                {linkify(message.text, cn('underline underline-offset-2', isOwn ? 'text-white' : 'text-accent'))}
+                {searchQuery.trim()
+                  ? splitSearchHighlight(message.text, searchQuery).map((segment, index) =>
+                      segment.matched ? (
+                        <mark
+                          key={`${segment.text}-${index}`}
+                          className="rounded-sm bg-amber-300 px-0.5 text-slate-950"
+                        >
+                          {segment.text}
+                        </mark>
+                      ) : (
+                        <span key={`${segment.text}-${index}`}>{segment.text}</span>
+                      ),
+                    )
+                  : linkify(message.text, cn('underline underline-offset-2', isOwn ? 'text-white' : 'text-accent'))}
               </p>
             )}
             <span
